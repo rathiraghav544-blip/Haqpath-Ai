@@ -1,0 +1,169 @@
+
+import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+
+function DocumentAssistant() {
+  const [files, setFiles] = useState([])
+  const [uploaded, setUploaded] = useState([])
+  const [question, setQuestion] = useState('')
+  const [answer, setAnswer] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function uploadFiles() {
+    if (!files.length) return
+
+    setLoading(true)
+    setAnswer('')
+
+    try {
+      const newUploads = []
+
+      for (const file of files) {
+        const formData = new FormData()
+        formData.append('file', file)
+
+        const response = await fetch(
+          'http://127.0.0.1:8000/upload-pdf',
+          {
+            method: 'POST',
+            body: formData
+          }
+        )
+
+        const data = await response.json()
+
+        if (!response.ok) {
+          throw new Error(data.detail || 'Upload failed')
+        }
+
+        newUploads.push({
+          name: data.filename,
+          chunks: data.stored_chunks
+        })
+      }
+
+      setUploaded(previous => [...previous, ...newUploads])
+      setFiles([])
+      setAnswer('Your documents have been uploaded successfully!')
+    } catch (error) {
+      setAnswer(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function askQuestion() {
+    if (!question.trim()) return
+
+    setLoading(true)
+    setAnswer('')
+
+    try {
+      const response = await fetch(
+        'http://127.0.0.1:8000/ask-document',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            question,
+            top_k: 5
+          })
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Search failed')
+      }
+
+      const sourceText = data.sources?.length
+  ? `\n\nSources: ${data.sources.join(', ')}`
+  : ''
+
+setAnswer((data.answer || 'No answer found in your documents.') + sourceText)
+    } catch (error) {
+      setAnswer(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <section className="documents-section" id="my-documents">
+      <div className="documents-heading">
+        <span className="eyebrow">YOUR PERSONAL KNOWLEDGE SPACE</span>
+        <h2>My Documents</h2>
+        <p>Upload your PDFs and ask questions across all your documents.</p>
+      </div>
+
+      <div className="document-panel">
+        <div className="upload-area">
+          <div className="upload-icon">📄</div>
+          <h3>Upload your PDFs</h3>
+          <p>Choose one or multiple PDF documents.</p>
+
+          <input
+            type="file"
+            accept=".pdf,application/pdf"
+            multiple
+            onChange={event => setFiles(Array.from(event.target.files))}
+          />
+
+          <button
+            className="primary-button"
+            onClick={uploadFiles}
+            disabled={loading || !files.length}
+          >
+            {loading ? 'Please wait...' : 'Upload documents ↑'}
+          </button>
+        </div>
+
+        <div className="uploaded-list">
+          <h3>Uploaded documents ({uploaded.length})</h3>
+
+          {uploaded.length === 0 ? (
+            <p className="empty-message">Your uploaded PDFs will appear here.</p>
+          ) : (
+            uploaded.map((file, index) => (
+              <div className="uploaded-file" key={`${file.name}-${index}`}>
+                <span>📕</span>
+                <div>
+                  <strong>{file.name}</strong>
+                  <small>{file.chunks} sections processed</small>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="document-chat">
+          <h3>Ask your documents</h3>
+          <textarea
+            placeholder="Example: Explain the important topics in my syllabus..."
+            value={question}
+            onChange={event => setQuestion(event.target.value)}
+          />
+
+          <button
+            className="primary-button"
+            onClick={askQuestion}
+            disabled={loading || !question.trim()}
+          >
+            Ask question →
+          </button>
+
+          {answer && (
+  <div className="document-answer">
+    <ReactMarkdown>{answer}</ReactMarkdown>
+  </div>
+)}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default DocumentAssistant
