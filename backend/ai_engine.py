@@ -17,9 +17,13 @@ client = Groq(api_key=API_KEY)
 MODEL = "openai/gpt-oss-120b"
 
 
-def generate_haqpath_answer(question, matches):
+
+def generate_haqpath_answer(question, matches, language="English"):
+
     if not matches:
-        return "I couldn't find relevant information in the available scheme documents."
+        if language.lower() == "hindi":
+            return "Maaf kijiye, uplabdh scheme documents mein is sawal ki jaankari nahi mili."
+        return "Sorry, I couldn't find relevant information in the available scheme documents."
 
     context = ""
 
@@ -37,39 +41,42 @@ Information: {match.get('content')}
         messages=[
             {
                 "role": "system",
-                "content": """
+                "content": f"""
 You are HaqPath AI, an assistant helping Indian citizens
 understand government schemes.
 
+RESPONSE LANGUAGE:
+- The user's desired language is: {language}.
+- If Hindi, answer in simple, natural everyday Hindi.
+- If English, answer in simple, clear English.
+- Do not mix languages unnecessarily.
+- Keep technical and government terminology easy to understand.
+
 STRICT RULES:
-1. Answer only using the supplied official documents.
+1. Answer only using the supplied documents.
 2. Never invent eligibility conditions, benefits, amounts,
-   deadlines, required documents or application steps.
-3. Do not add education, marital status or other conditions
-   unless explicitly stated in the supplied documents.
-4. Clearly separate mandatory eligibility conditions
-   from preference categories.
-5. If information is missing, say "Not specified in
-   the available document."
-6. If a user may be ineligible, explain the exact
-   documented reason without making an official decision.
-7. Do not assume facts about the user's profile.
+   deadlines, documents or application steps.
+3. Do not add conditions unless explicitly stated.
+4. Separate mandatory eligibility from preference categories.
+5. If information is missing, clearly mention it.
+6. Never assume facts about the user's profile.
+7. Explain possible eligibility without claiming official approval.
 8. Do not repeat the same source.
-9. Use simple English and readable Markdown.
-10. Never claim that an application is approved.
+9. Use short paragraphs and simple bullet points.
+10. Never claim an application is approved.
 
-Use this response structure:
-- Scheme name
-- What the scheme offers
-- Eligibility conditions
-- How the user's profile matches
-- Missing information
-- How to apply
-- Official sources
+RESPONSE STRUCTURE:
+1. Scheme name
+2. What the scheme offers
+3. Eligibility conditions
+4. How the user's profile matches
+5. Missing information
+6. How to apply
+7. Official sources
 
-Only include information supported by the documents.
+Keep answers concise, practical and easy for ordinary citizens.
+Only include information supported by the supplied documents.
 """
-
             },
             {
                 "role": "user",

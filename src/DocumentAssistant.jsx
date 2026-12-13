@@ -8,6 +8,7 @@ function DocumentAssistant() {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [loading, setLoading] = useState(false)
+  const [language, setLanguage] = useState('English')
 
   async function uploadFiles() {
     if (!files.length) return
@@ -68,7 +69,8 @@ function DocumentAssistant() {
           },
           body: JSON.stringify({
             question,
-            top_k: 5
+            top_k: 5,
+            language
           })
         }
       )
@@ -141,6 +143,17 @@ setAnswer((data.answer || 'No answer found in your documents.') + sourceText)
 
         <div className="document-chat">
           <h3>Ask your documents</h3>
+          <div className="language-selector">
+    <label>Response language:</label>
+
+    <select
+        value={language}
+        onChange={event => setLanguage(event.target.value)}
+    >
+        <option value="English">English</option>
+        <option value="Hindi">हिन्दी</option>
+    </select>
+</div>
           <textarea
             placeholder="Example: Explain the important topics in my syllabus..."
             value={question}

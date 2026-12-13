@@ -176,6 +176,55 @@ const [error, setError] = useState('')
             <option value="EWS">EWS</option>
           </select>
 
+
+<div className="form-section-heading">
+  <span>04</span>
+  <h4>Scheme-specific Information</h4>
+</div>
+
+<label>Do you own a pucca house?</label>
+<select name="owns_pucca_house" value={profile.owns_pucca_house} onChange={handleChange}>
+  <option value="Not sure">Not sure</option>
+  <option value="Yes">Yes</option>
+  <option value="No">No</option>
+</select>
+
+<label>Have you received a housing benefit previously?</label>
+<select name="previous_housing_benefit" value={profile.previous_housing_benefit} onChange={handleChange}>
+  <option value="Not sure">Not sure</option>
+  <option value="Yes">Yes</option>
+  <option value="No">No</option>
+</select>
+
+<label>Does your family own cultivable agricultural land?</label>
+<select name="has_cultivable_land" value={profile.has_cultivable_land} onChange={handleChange}>
+  <option value="Not sure">Not sure</option>
+  <option value="Yes">Yes</option>
+  <option value="No">No</option>
+</select>
+
+<label>Is the land held by an institution?</label>
+<select name="institutional_landholder" value={profile.institutional_landholder} onChange={handleChange}>
+  <option value="Not sure">Not sure</option>
+  <option value="Yes">Yes</option>
+  <option value="No">No</option>
+</select>
+
+<label>Does any family member fall under PM-KISAN exclusion categories?</label>
+<select name="family_has_exclusion_category" value={profile.family_has_exclusion_category} onChange={handleChange}>
+  <option value="Not sure">Not sure</option>
+  <option value="Yes">Yes</option>
+  <option value="No">No</option>
+</select>
+
+<label>Are you confirmed as a PM-JAY beneficiary?</label>
+<select name="pmjay_beneficiary_status" value={profile.pmjay_beneficiary_status} onChange={handleChange}>
+  <option value="Not sure">Not sure</option>
+  <option value="Yes">Yes</option>
+  <option value="No">No</option>
+</select>
+
+
           <button
   className="primary-button"
   type="submit"
@@ -246,35 +295,58 @@ const [error, setError] = useState('')
     )}
   </div>
 )}
-{submitted && schemes.map((scheme) => (
-  <div className="scheme-result" key={scheme.scheme_id}>
-    <span className="eyebrow">ELIGIBILITY ASSESSMENT</span>
+{submitted && schemes.length > 0 && (
+  <div className="scheme-results">
+    <div className="form-section-heading">
+      <span>04</span>
+      <h4>Matching Government Schemes</h4>
+    </div>
 
-    <h3>{scheme.scheme_name}</h3>
-
-    <p><strong>Status:</strong> {scheme.status}</p>
-
-    <h4>Why this result?</h4>
-
-    <ul>
-      {scheme.reasons.map((reason, index) => (
-        <li key={index}>{reason}</li>
-      ))}
-    </ul>
-
-    <p className="eligibility-disclaimer">
-      {scheme.disclaimer}
+    <p>
+      We found {schemes.length} scheme assessment(s) based on your profile.
     </p>
 
-    <a
-      href={scheme.official_url}
-      target="_blank"
-      rel="noreferrer"
-    >
-      Visit official website →
-    </a>
+    {schemes.map((scheme) => (
+      <div className="scheme-result" key={scheme.scheme_id}>
+
+        <span className="eyebrow">ELIGIBILITY ASSESSMENT</span>
+
+        <h3>{scheme.scheme_name}</h3>
+
+        <p>
+          <strong>Status:</strong> {scheme.status}
+        </p>
+
+        <h4>Assessment details</h4>
+
+        <ul>
+          {scheme.reasons.map((reason, index) => (
+            <li key={index}>{reason}</li>
+          ))}
+        </ul>
+
+        <p className="eligibility-disclaimer">
+          {scheme.disclaimer}
+        </p>
+
+        <a
+          href={scheme.official_url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Visit official website →
+        </a>
+
+      </div>
+    ))}
   </div>
-))}
+)}
+
+{submitted && schemes.length === 0 && (
+  <div className="scheme-result">
+    No matching schemes found in our current database.
+  </div>
+)}
 
 
         </form>
