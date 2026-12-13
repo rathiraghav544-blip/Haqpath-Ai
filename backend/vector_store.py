@@ -1,41 +1,77 @@
 
+from pathlib import Path
+import json
+
 import chromadb
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 
-# Load embedding model
-model = SentenceTransformer("all-MiniLM-L6-v2")
-
-
-# Create local ChromaDB storage
-client = chromadb.PersistentClient(
-    path="./data/chroma_db"
+# Lightweight embedding model
+model = TextEmbedding(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
 
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "data" / "chroma_db"
+DB_PATH.mkdir(parents=True, exist_ok=True)
 
-# Create or connect to collection
+client = chromadb.PersistentClient(path=str(DB_PATH))
+
 collection = client.get_or_create_collection(
     name="campus_documents"
 )
 
+haqpath_collection = client.get_or_create_collection(
+    name="haqpath_knowledge"
+)
+
+
+def generate_embeddings(texts):
+    return [item.tolist() for item in model.embed(texts)]
+
+
+def load_haqpath_knowledge():
+    if haqpath_collection.count() > 0:
+        return
+
+    json_path = BASE_DIR / "haqpath_knowledge.json"
+
+    if not json_path.exists():
+        print("HaqPath knowledge JSON not found.")
+        return
+
+    with open(json_path, "r", encoding="utf-8") as file:
+        data = json.load(file)
+
+    for start in range(0, len(data), 32):
+        batch = data[start:start + 32]
+        documents = [item["document"] for item in batch]
+
+        embeddings = generate_embeddings(documents)
+
+        haqpath_collection.upsert(
+            ids=[item["id"] for item in batch],
+            documents=documents,
+            embeddings=embeddings,
+            metadatas=[item["metadata"] for item in batch]
+        )
+
+    print("HaqPath chunks loaded:", haqpath_collection.count())
+
+
+# Load public scheme knowledge on startup
+load_haqpath_knowledge()
+
 
 def store_chunks(chunks, filename):
-
     if not chunks:
         return 0
 
-    embeddings = model.encode(chunks).tolist()
-
-    ids = [
-        f"{filename}_{i}"
-        for i in range(len(chunks))
-    ]
+    embeddings = generate_embeddings(chunks)
+    ids = [f"{filename}_{i}" for i in range(len(chunks))]
 
     metadatas = [
-        {
-            "filename": filename,
-            "chunk_number": i
-        }
+        {"filename": filename, "chunk_number": i}
         for i in range(len(chunks))
     ]
 
@@ -50,37 +86,18 @@ def store_chunks(chunks, filename):
 
 
 def search_chunks(query, top_k=3):
-
-    query_embedding = model.encode(
-        [query]
-    ).tolist()
-
-    results = collection.query(
-        query_embeddings=query_embedding,
-        n_results=top_k
+    return collection.query(
+        query_embeddings=generate_embeddings([query]),
+        n_results=min(top_k, collection.count())
     )
-
-    return results
-
-# ==========================================
-# HAQPATH AI - SEPARATE KNOWLEDGE BASE
-# ==========================================
-
-haqpath_collection = client.get_or_create_collection(
-    name="haqpath_knowledge"
-)
 
 
 def store_haqpath_chunks(chunks, filename, scheme_name, source_url=""):
     if not chunks:
         return 0
 
-    embeddings = model.encode(chunks).tolist()
-
-    ids = [
-        f"haqpath_{filename}_{i}"
-        for i in range(len(chunks))
-    ]
+    embeddings = generate_embeddings(chunks)
+    ids = [f"haqpath_{filename}_{i}" for i in range(len(chunks))]
 
     metadatas = [
         {
@@ -103,12 +120,12 @@ def store_haqpath_chunks(chunks, filename, scheme_name, source_url=""):
 
 
 def search_haqpath_chunks(query, top_k=5):
-    query_embedding = model.encode([query]).tolist()
+    count = haqpath_collection.count()
 
-    results = haqpath_collection.query(
-        query_embeddings=query_embedding,
-        n_results=top_k
+    if count == 0:
+        return {"ids": [[]], "documents": [[]], "metadatas": [[]]}
+
+    return haqpath_collection.query(
+        query_embeddings=generate_embeddings([query]),
+        n_results=min(top_k, count)
     )
-
-    return results
-
