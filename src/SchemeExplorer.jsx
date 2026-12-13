@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+const API_URL = import.meta.env.VITE_API_URL;
 
 function SchemeExplorer() {
   const [profile, setProfile] = useState({
@@ -40,7 +41,7 @@ const [error, setError] = useState('')
 
   try {
    const response = await fetch(
-  'http://127.0.0.1:8000/haqpath/find-schemes',
+  `${API_URL}/haqpath/find-schemes`,
   {
     method: 'POST',
     headers: {

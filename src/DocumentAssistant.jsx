@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+const API_URL = import.meta.env.VITE_API_URL;
 
 function DocumentAssistant() {
   const [files, setFiles] = useState([])
@@ -24,7 +25,7 @@ function DocumentAssistant() {
         formData.append('file', file)
 
         const response = await fetch(
-          'http://127.0.0.1:8000/upload-pdf',
+          `${API_URL}/upload-pdf`,
           {
             method: 'POST',
             body: formData
@@ -61,7 +62,7 @@ function DocumentAssistant() {
 
     try {
       const response = await fetch(
-        'http://127.0.0.1:8000/ask-document',
+        `${API_URL}/ask-document`,
         {
           method: 'POST',
           headers: {
