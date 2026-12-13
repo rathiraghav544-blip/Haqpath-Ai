@@ -495,24 +495,10 @@ def find_schemes(profile: EligibilityProfile):
 
         # 2. Generate AI explanation if documents exist
         if matches:
-            answer = generate_haqpath_answer(
-                query,
-                matches,
-                profile.language
-            )
+            answer = generate_haqpath_answer(query, matches)
         else:
-            if profile.language.lower() == "hindi":
-                answer = (
-                    "Scheme documents nahi mile. Neeche di gayi "
-                    "eligibility jaankari configured scheme rules "
-                    "par based hai."
-                )
-            else:
-                answer = (
-                    "No relevant scheme documents were found. "
-                    "Eligibility assessments below are based on "
-                    "configured scheme rules only."
-                )
+            answer = "No relevant scheme documents were found in the document database. Eligibility assessments below are based on configured scheme rules only."
+
         # 3. Run eligibility checks independently of RAG
         eligibility = check_eligibility(profile)
         relevant_results = eligibility.get("results", [])
