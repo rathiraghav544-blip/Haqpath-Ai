@@ -1,9 +1,62 @@
 
 {
+  "services": {
+    "frontend": {
+      "root": "."
+    },
+    "backend": {
+      "root": "backend",
+      "entrypoint": "main:app"
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api"
+      "source": "/haqpath/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/upload-pdf",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/ask-document",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/search",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/health",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/docs",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/openapi.json",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
     }
   ]
 }
