@@ -158,15 +158,18 @@ def check_eligibility(profile: EligibilityProfile):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
+    
+allow_origins=[
     "http://localhost:5173",
     "https://haqpath-epxfdi6vn-rj-team6.vercel.app",
-    "https://haqpath-mauve.vercel.app"
+    "https://haqpath-mauve.vercel.app",
+    "https://haqpath-ai.vercel.app"
 ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 
 class SearchRequest(BaseModel):
