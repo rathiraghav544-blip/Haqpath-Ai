@@ -1,15 +1,15 @@
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from backend.schemes_data import SCHEMES, SCHEME_CATEGORIES
+from schemes_data import SCHEMES, SCHEME_CATEGORIES
 import zipfile
-from backend.ai_engine import (
+from ai_engine import (
     generate_haqpath_answer,
     generate_document_answer
 )
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from pypdf import PdfReader
-from backend.vector_store import (
+from vector_store import (
     store_chunks,
     search_chunks,
     store_haqpath_chunks,
