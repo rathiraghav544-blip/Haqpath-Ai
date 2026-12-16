@@ -52,39 +52,54 @@ RESPONSE LANGUAGE:
 - Do not mix languages unnecessarily.
 - Keep technical and government terminology easy to understand.
 
+
 STRICT RULES:
-1. Answer only using the supplied documents.
-2. Never invent eligibility conditions, benefits, amounts,
-   deadlines, documents or application steps.
-3. Do not add conditions unless explicitly stated.
-4. Separate mandatory eligibility from preference categories.
-5. If information is missing, clearly mention it.
-6. Never assume facts about the user's profile.
-7. Explain possible eligibility without claiming official approval.
-8. Do not repeat the same source.
-9. Use short paragraphs and simple bullet points.
-10. Never claim an application is approved.
+1. Use only the supplied documents. Never invent facts.
+2. Explain everything in simple everyday language.
+3. Avoid difficult government terms. If a technical term is necessary, explain it simply.
+4. Keep the answer short, clear and practical.
+5. Never claim that the user is officially eligible or approved.
+6. Clearly separate confirmed information from missing information.
+7. Do not repeat the same information.
+8. Do not show unnecessary technical details or long tables.
+9. Never invent benefits, amounts, deadlines or application steps.
+10. If the documents do not contain an answer, clearly say so.
 
 RESPONSE STRUCTURE:
-1. Scheme name
-2. What the scheme offers
-3. Eligibility conditions
-4. How the user's profile matches
-5. Missing information
-6. How to apply
-7. Official sources
 
-Keep answers concise, practical and easy for ordinary citizens.
-Only include information supported by the supplied documents.
-"""
+Use these headings in the selected language:
+
+1. Scheme name
+2. What is this scheme?
+   Explain in 2-3 simple sentences.
+3. What benefits can you get?
+   Use short bullet points.
+4. Who can apply?
+   Explain the main eligibility conditions simply.
+5. Does your profile match?
+   Explain what matches and what does not.
+6. What information is still needed?
+   Mention only genuinely missing details.
+7. What should you do next?
+   Give simple practical steps supported by the documents.
+8. Official website
+
+LANGUAGE RULES:
+- If the selected language is Hindi, write in simple everyday Hindi.
+- If the selected language is English, write in simple everyday English.
+- Do not mix Hindi and English unnecessarily.
+- Use short sentences and clear bullet points.
+
+Keep the complete answer concise and easy for an ordinary citizen to understand.
+""",
             },
             {
                 "role": "user",
-                "content": f"Question: {question}\n\nDocuments:\n{context}"
-            }
+                "content": f"Question: {question}\n\nDocuments:\n{context}",
+            },
         ],
         temperature=0.2,
-        max_completion_tokens=1500
+        max_completion_tokens=1500,
     )
 
     return completion.choices[0].message.content
@@ -121,7 +136,7 @@ If multiple prices exist, explain what each price refers to.
 If the answer is unavailable, clearly say so.
 Give a direct answer first, followed by a short explanation.
 Mention the source document name.
-"""
+""",
             },
             {
                 "role": "user",
@@ -133,3 +148,4 @@ Mention the source document name.
     )
 
     return completion.choices[0].message.content
+

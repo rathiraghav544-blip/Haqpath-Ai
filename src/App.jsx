@@ -1,82 +1,151 @@
 
 import './App.css'
+import { useState } from 'react'
 import SchemeExplorer from './SchemeExplorer'
 import DocumentAssistant from './DocumentAssistant'
 
 function App() {
+  const [showBrand, setShowBrand] = useState(false)
+  const [language, setLanguage] = useState('English')
   return (
     <div className="app">
-      <nav className="navbar">
-        <div className="logo">
-          <span className="logo-icon">H</span>
-          <span>HaqPath</span>
-        </div>
+      
 
-        <div className="nav-links">
-          <a href="#home">Home</a>
-          <a href="#explore">Explore schemes</a>
-          <a href="#about">About us</a>
-        </div>
+<nav className="navbar">
+  
+<div className="brand-wrapper">
+  <button
+    className="logo"
+    type="button"
+    onClick={() => setShowBrand(!showBrand)}
+  >
+    <img
+      src="/suvidha-emblem.png"
+      alt="Suvidha"
+      className="logo-icon"
+    />
+    <span className="logo-name">Suvidha</span>
+  </button>
 
-        <button className="nav-button">Get started ↗</button>
-      </nav>
+  {showBrand && (
+    <div className="brand-popup">
+      <img src="/suvidha-emblem.png" alt="Suvidha Emblem" />
+      <h2>SUVIDHA</h2>
+      <p>Your Rights. Your Opportunities.</p>
+      <span>ज्ञान • अवसर • सशक्तिकरण</span>
+    </div>
+  )}
+</div>
+
+  <div className="nav-links">
+    <a href="#home">Home</a>
+    <a href="#explore">Explore</a>
+    <a href="#about">About us</a>
+  </div>
+
+  <a
+    href="#explore"
+    className="nav-button"
+    onClick={() =>
+      document.getElementById("explore")
+        ?.scrollIntoView({ behavior: "smooth" })
+    }
+  >
+    Get started ↗
+  </a>
+</nav>
+
 
       <main>
-        <section className="hero" id="home">
-          <div className="hero-content">
-            <span className="eyebrow">
-              YOUR RIGHTS. YOUR OPPORTUNITIES.
-            </span>
+        
+<section className="hero" id="home">
+  <div className="hero-content">
+    <span className="eyebrow">
+      YOUR RIGHTS. YOUR OPPORTUNITIES.
+    </span>
 
-            <h1>
-              The opportunities
-              <br />
-              you deserve,
-              <br />
-              <span>within your reach.</span>
-            </h1>
+    <h1>
+      The opportunities
+      <br />
+      you deserve,
+      <br />
+      <span>within your reach.</span>
+    </h1>
 
-            <p>
-              Discover scholarships and government schemes
-              designed for you. Understand your eligibility
-              and take your next step with confidence.
-            </p>
+    <div className="hero-tagline">
+  <span>Discover</span> · <span>Understand</span> · <span>Move Forward</span>
+</div>
+    <p>
+      Your one place for government schemes, scholarships
+      and AI-powered document assistance. Find the guidance
+      you need and take your next step with confidence.
+    </p>
 
-            <div className="hero-actions">
-              <a href="#explore" className="primary-button">
-                Explore opportunities →
-              </a>
-              <a href="#assistant" className="secondary-button">
-                Ask HaqPath AI
-              </a>
-            </div>
+    <div className="hero-actions">
+      <a href="#explore" className="primary-button">
+        Explore opportunities →
+      </a>
+      <a href="#assistant" className="secondary-button">
+        Ask Suvidha AI
+      </a>
+    </div>
 
-            <div className="trust-line">
-              ✦ Simple guidance &nbsp; ✦ Verified sources
-              &nbsp; ✦ Made for everyone
-            </div>
-          </div>
+    <div className="trust-line">
+      ✦ Simple guidance &nbsp; ✦ Verified sources
+      &nbsp; ✦ Made for everyone
+    </div>
+  </div>
 
-          <div className="hero-visual">
-            <div className="visual-circle"></div>
-            <div className="visual-card main-card">
-              <div className="card-icon">🎓</div>
-              <span className="card-label">YOUR NEXT OPPORTUNITY</span>
-              <h3>Education opens doors.</h3>
-              <p>Find support for your ambitions.</p>
-              <div className="card-line"></div>
-              <span className="card-bottom">Explore scholarships ↗</span>
-            </div>
+  <div className="hero-visual">
+    <div className="visual-circle"></div>
 
-            <div className="floating-card">
-              <span>✦</span>
-              <div>
-                <strong>Know your rights</strong>
-                <small>Find what you are eligible for</small>
-              </div>
-            </div>
-          </div>
-        </section>
+    
+<div className="visual-card main-card">
+  <div className="card-icon">✥</div>
+  <span className="card-label">ONE PLATFORM. MANY POSSIBILITIES.</span>
+
+  <h3>Everything you need, in one place.</h3>
+
+  <p>Find the right information. Understand your options.</p>
+
+  <div className="card-line"></div>
+
+  <div className="hero-feature">
+    <span>01</span>
+    <div>
+      <strong>Government Schemes</strong>
+      <small>Discover benefits you may qualify for</small>
+    </div>
+  </div>
+
+  <div className="hero-feature">
+    <span>02</span>
+    <div>
+      <strong>Scholarships</strong>
+      <small>Explore educational opportunities</small>
+    </div>
+  </div>
+
+  <div className="hero-feature">
+    <span>03</span>
+    <div>
+      <strong>AI Document Assistant</strong>
+      <small>Understand your PDFs with AI</small>
+    </div>
+  </div>
+</div>
+
+
+    <div className="floating-card">
+      <span>✦</span>
+      <div>
+        <strong>Knowledge. Access. Opportunity.</strong>
+        <small>Everything starts with awareness.</small>
+      </div>
+    </div>
+  </div>
+</section>
+
 
         <section className="explore-section" id="explore">
           <div className="section-heading">
@@ -93,7 +162,7 @@ function App() {
                 Discover financial assistance and
                 scholarships for your education.
               </p>
-              <a href="#assistant">Explore scholarships →</a>
+             <a href="#scheme-explorer">Explore scholarships →</a>
             </div>
 
             <div className="category-card">
@@ -103,7 +172,7 @@ function App() {
                 Understand public welfare schemes,
                 benefits and eligibility.
               </p>
-              <a href="#assistant">Explore schemes →</a>
+             <a href="#scheme-explorer">Explore schemes →</a>
             </div>
 
             <div className="category-card">
@@ -113,7 +182,7 @@ function App() {
                 Understand requirements and documents
                 before applying.
               </p>
-              <a href="#assistant">Check eligibility →</a>
+              <a href="#explore">Check eligibility →</a>
             </div>
           </div>
         </section>
@@ -122,7 +191,7 @@ function App() {
           <span className="eyebrow">MEET YOUR AI GUIDE</span>
           <h2>Not sure where to start?</h2>
           <p>
-            Ask HaqPath in simple language.
+            Ask Suvidha AI in simple language.
             Get guidance about opportunities that
             may match your needs.
           </p>
@@ -130,23 +199,46 @@ function App() {
           <div className="chat-preview">
             <span className="chat-icon">✦</span>
             <div>
-              <strong>HaqPath AI</strong>
+              <strong>Suvidha AI</strong>
               <small>How can I help you today?</small>
             </div>
             <span className="chat-arrow">→</span>
           </div>
         </section>
-        <DocumentAssistant />
-        <SchemeExplorer />
+        <DocumentAssistant language={language} setLanguage={setLanguage} />
+<SchemeExplorer language={language} />
       </main>
 
       <footer id="about">
-        <div className="logo">
-          <span className="logo-icon">H</span>
-          <span>HaqPath</span>
-        </div>
+        
+<div className="brand-wrapper">
+  <button
+    className="logo"
+    onClick={() => setShowBrand(!showBrand)}
+  >
+    <img
+      src="/suvidha-emblem.png"
+      alt="Suvidha"
+      className="logo-icon"
+    />
+    <span className="logo-name">Suvidha</span>
+  </button>
+
+  {showBrand && (
+    <div className="brand-popup">
+      <img
+        src="/suvidha-emblem.png"
+        alt="Suvidha Emblem"
+      />
+      <h2>SUVIDHA</h2>
+      <p>Your Rights. Your Opportunities.</p>
+      <span>ज्ञान • अवसर • सशक्तिकरण</span>
+    </div>
+  )}
+</div>
+
         <p>Making opportunities easier to discover.</p>
-        <small>© 2026 HaqPath AI. Built for impact.</small>
+        <small>© 2026 Suvidha AI. Built for impact.</small>
       </footer>
     </div>
   )

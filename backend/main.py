@@ -28,6 +28,14 @@ class EligibilityProfile(BaseModel):
     occupation: str
     income: int
     category: str = ""
+    education_level: str = ""
+    above_80th_percentile: str = "Not sure"
+    regular_degree_course: str = "Not sure"
+    receiving_other_scholarship: str = "Not sure"
+    dropped_after_class12: str = "Not sure"
+    course: str = ""
+    institution_type: str = ""
+    academic_status: str = ""
     pmjay_beneficiary_status: str = "Not sure"
 
     # PMAY-specific information
@@ -39,7 +47,7 @@ class EligibilityProfile(BaseModel):
     institutional_landholder: str = "Not sure"
     land_acquired_after_cutoff: str = "Not sure"
     family_has_exclusion_category: str = "Not sure"
-language: str = "English"
+    language: str = "English"
 
 
 app = FastAPI(
@@ -83,9 +91,9 @@ def check_eligibility(profile: EligibilityProfile):
             actual_value = getattr(profile, field, None)
 
             # Missing information
-            if actual_value is None or actual_value == "":
+            if actual_value is None or actual_value == "" or actual_value == "Not sure":
                 status = "Needs more information"
-                reasons.append(f"Missing information: {field}")
+                reasons.append(f"Please confirm: {field}")
                 continue
 
             # Equals condition
@@ -469,6 +477,10 @@ def find_schemes(profile: EligibilityProfile):
     Occupation: {profile.occupation}
     Annual family income: {profile.income} rupees
     Social category: {profile.category}
+        Education level: {profile.education_level}
+    Current class/course: {profile.course}
+    Institution type: {profile.institution_type}
+    Academic status: {profile.academic_status}
 
     Existing pucca house: {profile.owns_pucca_house}
     Previous housing benefit: {profile.previous_housing_benefit}
@@ -502,7 +514,10 @@ def find_schemes(profile: EligibilityProfile):
 
         # 2. Generate AI explanation if documents exist
         if matches:
-            answer = generate_haqpath_answer(query, matches)
+           answer = generate_haqpath_answer(
+    query,
+    matches
+)
         else:
             answer = "No relevant scheme documents were found in the document database. Eligibility assessments below are based on configured scheme rules only."
 

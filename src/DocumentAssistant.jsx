@@ -3,13 +3,12 @@ import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 const API_URL = import.meta.env.VITE_API_URL || "";
 
-function DocumentAssistant() {
+function DocumentAssistant({ language, setLanguage }) {
   const [files, setFiles] = useState([])
   const [uploaded, setUploaded] = useState([])
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [loading, setLoading] = useState(false)
-  const [language, setLanguage] = useState('English')
 
   async function uploadFiles() {
     if (!files.length) return
@@ -104,23 +103,50 @@ setAnswer((data.answer || 'No answer found in your documents.') + sourceText)
 
       <div className="document-panel">
         <div className="upload-area">
-          <div className="upload-icon">📄</div>
-          <h3>Upload your PDFs</h3>
-          <p>Choose one or multiple PDF documents.</p>
+          <div className="upload-icon">↑</div>
 
-          <input
-            type="file"
-            accept=".pdf,application/pdf"
-            multiple
-            onChange={event => setFiles(Array.from(event.target.files))}
-          />
+          <h3>Upload your PDFs</h3>
+          <p>Choose one or multiple PDF documents for AI-powered assistance.</p>
+
+          <label className="upload-label">
+            Choose PDF files
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              multiple
+              onChange={event => setFiles(Array.from(event.target.files))}
+            />
+          </label>
+
+          
+{files.length > 0 && (
+  <div className="selected-files">
+    {files.map((file, index) => (
+      <div className="selected-file" key={`${file.name}-${index}`}>
+        <span>📄</span>
+        <span className="selected-file-name">{file.name}</span>
+
+        <button
+          type="button"
+          className="remove-file"
+          onClick={() => setFiles(current =>
+            current.filter((_, i) => i !== index)
+          )}
+          aria-label={`Remove ${file.name}`}
+        >
+          ×
+        </button>
+      </div>
+    ))}
+  </div>
+)}
 
           <button
             className="primary-button"
             onClick={uploadFiles}
             disabled={loading || !files.length}
           >
-            {loading ? 'Please wait...' : 'Upload documents ↑'}
+            {loading ? 'Uploading...' : 'Upload documents ↑'}
           </button>
         </div>
 
@@ -145,16 +171,17 @@ setAnswer((data.answer || 'No answer found in your documents.') + sourceText)
         <div className="document-chat">
           <h3>Ask your documents</h3>
           <div className="language-selector">
-    <label>Response language:</label>
+            <label>Response language:</label>
 
-    <select
-        value={language}
-        onChange={event => setLanguage(event.target.value)}
-    >
-        <option value="English">English</option>
-        <option value="Hindi">हिन्दी</option>
-    </select>
-</div>
+            <select
+              value={language}
+              onChange={event => setLanguage(event.target.value)}
+            >
+              <option value="English">English</option>
+              <option value="Hindi">हिन्दी</option>
+            </select>
+          </div>
+
           <textarea
             placeholder="Example: Explain the important topics in my syllabus..."
             value={question}
@@ -170,10 +197,10 @@ setAnswer((data.answer || 'No answer found in your documents.') + sourceText)
           </button>
 
           {answer && (
-  <div className="document-answer">
-    <ReactMarkdown>{answer}</ReactMarkdown>
-  </div>
-)}
+            <div className="document-answer">
+              <ReactMarkdown>{answer}</ReactMarkdown>
+            </div>
+          )}
         </div>
       </div>
     </section>
