@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
- const API_URL = "http://127.0.0.1:8000"
+const API_URL = "https://haqpath-ai-backend.onrender.com"
 
 function SchemeExplorer({ language }) {
   const [profile, setProfile] = useState({
