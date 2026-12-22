@@ -1,25 +1,58 @@
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
-from schemes_data import SCHEMES, SCHEME_CATEGORIES
+import io
+import re
 import zipfile
+from pathlib import Path
+
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from pypdf import PdfReader
+
+from schemes_data import SCHEMES, SCHEME_CATEGORIES
 from ai_engine import (
     generate_haqpath_answer,
     generate_document_answer
 )
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from pypdf import PdfReader
 from vector_store import (
     store_chunks,
     search_chunks,
     store_haqpath_chunks,
     search_haqpath_chunks
 )
-import io
-import re
-from difflib import SequenceMatcher
 
 
+# --------------------------------------------------
+# CONFIGURATION
+# --------------------------------------------------
+
+MAX_PDF_SIZE = 15 * 1024 * 1024  # 15 MB
+MAX_PDF_PAGES = 300
+MAX_TOP_K = 20
+
+app = FastAPI(
+    title="Suvidha AI",
+    description="Government scheme discovery and private-session PDF assistant",
+    version="2.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "https://haqpath-epxfdi6vn-rj-team6.vercel.app",
+        "https://haqpath-mauve.vercel.app",
+        "https://haqpath-ai.vercel.app"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+
+# --------------------------------------------------
+# REQUEST MODELS
+# --------------------------------------------------
 
 class EligibilityProfile(BaseModel):
     age: int
@@ -27,6 +60,7 @@ class EligibilityProfile(BaseModel):
     area: str
     occupation: str
     income: int
+
     category: str = ""
     education_level: str = ""
     above_80th_percentile: str = "Not sure"
@@ -38,23 +72,178 @@ class EligibilityProfile(BaseModel):
     academic_status: str = ""
     pmjay_beneficiary_status: str = "Not sure"
 
-    # PMAY-specific information
+    # PMAY information
     owns_pucca_house: str = ""
     previous_housing_benefit: str = ""
 
-    # PM-KISAN-specific information
+    # PM-KISAN information
     has_cultivable_land: str = "Not sure"
     institutional_landholder: str = "Not sure"
     land_acquired_after_cutoff: str = "Not sure"
     family_has_exclusion_category: str = "Not sure"
+
     language: str = "English"
 
 
-app = FastAPI(
-    title="CampusDocs AI",
-    description="AI-powered PDF document assistant",
-    version="1.0.0"
-)
+class SearchRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=5000)
+    session_id: str = Field(min_length=16, max_length=128)
+    top_k: int = Field(default=5, ge=1, le=MAX_TOP_K)
+
+
+class HaqPathSearchRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=5000)
+    top_k: int = Field(default=5, ge=1, le=MAX_TOP_K)
+    language: str = "English"
+
+
+# --------------------------------------------------
+# COMMON HELPERS
+# --------------------------------------------------
+
+def split_text(text, chunk_size=1000, overlap=200):
+    """Split extracted PDF text into overlapping chunks."""
+
+    if not text or not text.strip():
+        return []
+
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("Invalid text chunk configuration.")
+
+    text = re.sub(r"\s+", " ", text).strip()
+
+    chunks = []
+    start = 0
+    step = chunk_size - overlap
+
+    while start < len(text):
+        chunk = text[start:start + chunk_size].strip()
+
+        if chunk:
+            chunks.append(chunk)
+
+        start += step
+
+    return chunks
+
+
+async def read_upload_safely(file: UploadFile):
+    """Read an uploaded file while enforcing a size limit."""
+
+    contents = await file.read(MAX_PDF_SIZE + 1)
+
+    if not contents:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file is empty."
+        )
+
+    if len(contents) > MAX_PDF_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="File is too large. Maximum allowed size is 15 MB."
+        )
+
+    return contents
+
+
+def extract_pdf_text(contents):
+    """Extract readable text from a PDF."""
+
+    try:
+        pdf = PdfReader(io.BytesIO(contents), strict=False)
+
+        if pdf.is_encrypted:
+            try:
+                decrypted = pdf.decrypt("")
+
+                if not decrypted:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Password-protected PDFs are not supported."
+                    )
+
+            except HTTPException:
+                raise
+            except Exception:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Unable to open this protected PDF."
+                )
+
+        if len(pdf.pages) > MAX_PDF_PAGES:
+            raise HTTPException(
+                status_code=413,
+                detail="PDF contains too many pages. Maximum allowed is 300."
+            )
+
+        extracted_text = []
+
+        for page in pdf.pages:
+            extracted_text.append(page.extract_text() or "")
+
+        full_text = "\n".join(extracted_text)
+
+        return full_text, len(pdf.pages)
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to read this PDF. Please upload a valid PDF file."
+        )
+
+
+def validate_pdf_filename(filename):
+    if not filename or not filename.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are allowed."
+        )
+
+    # Prevent directory paths from being stored as filenames.
+    return Path(filename).name
+
+
+def unique_sources(matches):
+    """Return unique document sources in their original order."""
+
+    sources = []
+    seen = set()
+
+    for match in matches:
+        filename = match.get("filename")
+
+        if filename and filename not in seen:
+            seen.add(filename)
+            sources.append(filename)
+
+    return sources
+
+
+# --------------------------------------------------
+# BASIC ROUTES
+# --------------------------------------------------
+
+@app.get("/")
+def home():
+    return {
+        "message": "Welcome to Suvidha AI",
+        "status": "running"
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
+
+
+# --------------------------------------------------
+# GOVERNMENT SCHEME ROUTES
+# --------------------------------------------------
+
 @app.get("/haqpath/schemes")
 def get_schemes():
     return {
@@ -69,9 +258,8 @@ def get_scheme_categories():
         "categories": SCHEME_CATEGORIES
     }
 
+
 @app.post("/haqpath/check-eligibility")
-
-
 def check_eligibility(profile: EligibilityProfile):
 
     results = []
@@ -90,13 +278,17 @@ def check_eligibility(profile: EligibilityProfile):
             operator = rule.get("operator")
             actual_value = getattr(profile, field, None)
 
-            # Missing information
-            if actual_value is None or actual_value == "" or actual_value == "Not sure":
+            # Missing or uncertain information
+            if (
+                actual_value is None
+                or actual_value == ""
+                or actual_value == "Not sure"
+            ):
                 status = "Needs more information"
                 reasons.append(f"Please confirm: {field}")
                 continue
 
-            # Equals condition
+            # Equality check
             if operator == "equals":
 
                 if actual_value != rule.get("value"):
@@ -107,13 +299,15 @@ def check_eligibility(profile: EligibilityProfile):
 
                     else:
                         status = "Not matched"
-                        reasons.append(rule.get(
-                            "failure_reason",
-                            f"{field} does not meet the requirement."
-                        ))
+                        reasons.append(
+                            rule.get(
+                                "failure_reason",
+                                f"{field} does not meet the requirement."
+                            )
+                        )
                         break
 
-            # Numeric range condition
+            # Numeric range check
             elif operator == "range":
 
                 try:
@@ -123,10 +317,12 @@ def check_eligibility(profile: EligibilityProfile):
 
                     if value < minimum or value > maximum:
                         status = "Not matched"
-                        reasons.append(rule.get(
-                            "failure_reason",
-                            f"{field} is outside the allowed range."
-                        ))
+                        reasons.append(
+                            rule.get(
+                                "failure_reason",
+                                f"{field} is outside the allowed range."
+                            )
+                        )
                         break
 
                 except (ValueError, TypeError, KeyError):
@@ -147,7 +343,10 @@ def check_eligibility(profile: EligibilityProfile):
             reasons.append(f"Income category: {income_category}")
 
         if status == "Potentially relevant":
-            reasons.insert(0, "All configured eligibility checks passed.")
+            reasons.insert(
+                0,
+                "All configured eligibility checks passed."
+            )
 
         results.append({
             "scheme_id": scheme["id"],
@@ -164,88 +363,170 @@ def check_eligibility(profile: EligibilityProfile):
     return {"results": results}
 
 
-app.add_middleware(
-    CORSMiddleware,
-    
-allow_origins=[
-    "http://localhost:5173",
-    "https://haqpath-epxfdi6vn-rj-team6.vercel.app",
-    "https://haqpath-mauve.vercel.app",
-    "https://haqpath-ai.vercel.app"
-],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.post("/haqpath/find-schemes")
+def find_schemes(profile: EligibilityProfile):
 
+    query = f"""
+    Find government schemes relevant to this citizen.
 
+    Age: {profile.age}
+    State: {profile.state}
+    Area: {profile.area}
+    Occupation: {profile.occupation}
+    Annual family income: {profile.income} rupees
+    Social category: {profile.category}
+    Education level: {profile.education_level}
+    Current class/course: {profile.course}
+    Institution type: {profile.institution_type}
+    Academic status: {profile.academic_status}
 
-class SearchRequest(BaseModel):
-    question: str
-    top_k: int = 3
+    Existing pucca house: {profile.owns_pucca_house}
+    Previous housing benefit: {profile.previous_housing_benefit}
 
-class HaqPathSearchRequest(BaseModel):
-    question: str
-    top_k: int = 5
-    language: str = "English"
+    Cultivable land: {profile.has_cultivable_land}
+    Institutional landholder: {profile.institutional_landholder}
+    PM-KISAN exclusion category: {profile.family_has_exclusion_category}
+    PM-JAY beneficiary status: {profile.pmjay_beneficiary_status}
 
-@app.get("/")
-def home():
-    return {"message": "Welcome to CampusDocs AI"}
-
-
-@app.get("/health")
-def health_check():
-    return {"status": "healthy"}
-
-
-def split_text(text, chunk_size=1000, overlap=200):
-    chunks = []
-    start = 0
-
-    while start < len(text):
-        end = start + chunk_size
-        chunks.append(text[start:end])
-        start += chunk_size - overlap
-
-    return chunks
-
-
-@app.post("/upload-pdf")
-async def upload_pdf(file: UploadFile = File(...)):
-
-    if not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are allowed"
-        )
-
-    contents = await file.read()
+    Explain relevant schemes, eligibility, benefits,
+    exclusions and official application sources.
+    Mention missing information. Do not assume eligibility.
+    """
 
     try:
-        pdf = PdfReader(io.BytesIO(contents))
+        # Retrieve scheme knowledge
+        results = search_haqpath_chunks(query, top_k=10)
 
-        text = ""
+        documents = results.get("documents", [[]])[0]
+        metadatas = results.get("metadatas", [[]])[0]
 
-        for page in pdf.pages:
-            text += page.extract_text() or ""
+        matches = []
+
+        for document, metadata in zip(documents, metadatas):
+            matches.append({
+                "content": document,
+                "scheme_name": metadata.get("scheme_name"),
+                "filename": metadata.get("filename"),
+                "source_url": metadata.get("source_url")
+            })
+
+        # Generate scheme explanation
+        if matches:
+            answer = generate_haqpath_answer(
+                query,
+                matches
+            )
+        else:
+            answer = (
+                "No relevant scheme documents were found in the "
+                "document database. Eligibility assessments below "
+                "are based on configured scheme rules only."
+            )
+
+        # Run configured eligibility checks
+        eligibility = check_eligibility(profile)
+        relevant_results = eligibility.get("results", [])
+
+        # Scheme-specific follow-up questions
+        follow_up_questions = []
+
+        pmay_found = any(
+            "PMAY" in item["scheme_id"].upper()
+            or "AWAS" in item["scheme_name"].upper()
+            for item in relevant_results
+        )
+
+        if pmay_found:
+
+            if profile.owns_pucca_house not in ["Yes", "No"]:
+                follow_up_questions.append({
+                    "id": "owns_pucca_house",
+                    "question": (
+                        "Does your family own a pucca house anywhere in India?"
+                    ),
+                    "options": ["Yes", "No"]
+                })
+
+            if profile.previous_housing_benefit not in ["Yes", "No"]:
+                follow_up_questions.append({
+                    "id": "previous_housing_benefit",
+                    "question": (
+                        "Has your family received a government housing "
+                        "scheme benefit in the last 20 years?"
+                    ),
+                    "options": ["Yes", "No", "Not sure"]
+                })
+
+        # Unique source URLs
+        sources = []
+        seen_sources = set()
+
+        for match in matches:
+            source_url = match.get("source_url")
+
+            if source_url and source_url not in seen_sources:
+                seen_sources.add(source_url)
+
+                sources.append({
+                    "scheme_name": match.get("scheme_name"),
+                    "filename": match.get("filename"),
+                    "source_url": source_url
+                })
+
+        return {
+            "answer": answer,
+            "sources": sources,
+            "follow_up_questions": follow_up_questions,
+            "results": relevant_results
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to find schemes: {str(e)}"
+        )
+
+
+# --------------------------------------------------
+# PRIVATE SESSION PDF ASSISTANT
+# --------------------------------------------------
+
+@app.post("/upload-pdf")
+async def upload_pdf(
+    file: UploadFile = File(...),
+    session_id: str = Form(..., min_length=16, max_length=128)
+):
+
+    try:
+        filename = validate_pdf_filename(file.filename)
+
+        contents = await read_upload_safely(file)
+
+        text, total_pages = extract_pdf_text(contents)
 
         chunks = split_text(text)
 
         if not chunks:
             raise HTTPException(
                 status_code=400,
-                detail="No readable text found in this PDF"
+                detail=(
+                    "No readable text was found in this PDF. "
+                    "Scanned PDFs may require OCR."
+                )
             )
 
-        stored_count = store_chunks(chunks, file.filename)
+        stored_count = store_chunks(
+            chunks,
+            filename,
+            session_id
+        )
 
         return {
-            "filename": file.filename,
-            "total_pages": len(pdf.pages),
+            "filename": filename,
+            "total_pages": total_pages,
             "total_chunks": len(chunks),
             "stored_chunks": stored_count,
-            "message": "PDF successfully stored"
+            "message": "PDF successfully uploaded to your session."
         }
 
     except HTTPException:
@@ -253,9 +534,12 @@ async def upload_pdf(file: UploadFile = File(...)):
 
     except Exception as e:
         raise HTTPException(
-            status_code=400,
-            detail=str(e)
+            status_code=500,
+            detail="PDF upload failed. Please try again."
         )
+
+    finally:
+        await file.close()
 
 
 @app.post("/search")
@@ -264,12 +548,13 @@ def search_documents(request: SearchRequest):
     if not request.question.strip():
         raise HTTPException(
             status_code=400,
-            detail="Question cannot be empty"
+            detail="Question cannot be empty."
         )
 
     try:
         results = search_chunks(
             request.question,
+            session_id=request.session_id,
             top_k=request.top_k
         )
 
@@ -280,7 +565,9 @@ def search_documents(request: SearchRequest):
         matches = []
 
         for document, metadata, distance in zip(
-            documents, metadatas, distances
+            documents,
+            metadatas,
+            distances
         ):
             matches.append({
                 "text": document,
@@ -294,73 +581,176 @@ def search_documents(request: SearchRequest):
             "results": matches
         }
 
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=str(e)
+            detail="Document search failed. Please try again."
         )
-    
+
+
+
+@app.post("/ask-document")
+def ask_document(request: SearchRequest):
+
+    if not request.question.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Question cannot be empty."
+        )
+
+    try:
+        import re
+
+        results = search_chunks(
+            request.question,
+            session_id=request.session_id,
+            top_k=request.top_k
+        )
+
+        documents = results.get("documents", [[]])[0]
+        metadatas = results.get("metadatas", [[]])[0]
+
+        matches = []
+
+        for document, metadata in zip(documents, metadatas):
+            if not document or not document.strip():
+                continue
+
+            matches.append({
+                "text": document,
+                "filename": metadata.get("filename")
+            })
+
+        if not matches:
+            return {
+                "question": request.question,
+                "answer": (
+                    "I couldn't find relevant information "
+                    "in your uploaded documents."
+                ),
+                "sources": []
+            }
+
+        language = getattr(request, "language", "English")
+
+        answer = generate_document_answer(
+            request.question,
+            matches,
+            language
+        )
+
+        # Only allow filenames actually present in retrieved matches.
+        allowed_sources = {
+            match["filename"].strip().casefold(): match["filename"]
+            for match in matches
+            if match.get("filename")
+        }
+
+        # Extract explicit AI citations.
+        cited_filenames = re.findall(
+            r"\[Source:\s*(.*?)\]",
+            answer,
+            flags=re.IGNORECASE
+        )
+
+        verified_sources = []
+
+        for filename in cited_filenames:
+            filename = filename.strip()
+
+            actual_filename = allowed_sources.get(
+                filename.casefold()
+            )
+
+            if actual_filename and actual_filename not in verified_sources:
+                verified_sources.append(actual_filename)
+
+        return {
+            "question": request.question,
+            "answer": answer,
+            "sources": verified_sources
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        import logging
+
+        logging.exception(
+            "Error inside /ask-document endpoint"
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "The document assistant is temporarily unable "
+                "to generate an answer. Please try again."
+            )
+        )
+
+
+# --------------------------------------------------
+# SCHEME DOCUMENT KNOWLEDGE BASE
+# --------------------------------------------------
+
 @app.post("/haqpath/upload-scheme")
 async def upload_scheme(
     file: UploadFile = File(...),
     scheme_name: str = "Unknown Scheme",
     source_url: str = ""
 ):
-    if not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are allowed"
-        )
-
-    contents = await file.read()
 
     try:
-        pdf = PdfReader(io.BytesIO(contents))
+        filename = validate_pdf_filename(file.filename)
 
-        text = ""
+        contents = await read_upload_safely(file)
 
-        for page in pdf.pages:
-            text += page.extract_text() or ""
+        text, total_pages = extract_pdf_text(contents)
 
         chunks = split_text(text)
 
         if not chunks:
             raise HTTPException(
                 status_code=400,
-                detail="No readable text found in PDF"
+                detail="No readable text found in this PDF."
             )
 
         stored_count = store_haqpath_chunks(
             chunks,
-            file.filename,
+            filename,
             scheme_name,
             source_url
         )
 
         return {
             "scheme_name": scheme_name,
-            "filename": file.filename,
-            "total_pages": len(pdf.pages),
+            "filename": filename,
+            "total_pages": total_pages,
             "stored_chunks": stored_count,
-            "message": "Scheme successfully added to HaqPath"
+            "message": "Scheme successfully added to Suvidha."
         }
 
     except HTTPException:
         raise
 
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=str(e)
+            detail="Unable to upload this scheme document."
         )
-    
+
+    finally:
+        await file.close()
+
+
 @app.post("/haqpath/search")
 def search_haqpath(request: HaqPathSearchRequest):
 
     if not request.question.strip():
         raise HTTPException(
             status_code=400,
-            detail="Question cannot be empty"
+            detail="Question cannot be empty."
         )
 
     try:
@@ -389,19 +779,20 @@ def search_haqpath(request: HaqPathSearchRequest):
             "matches": matches
         }
 
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=str(e)
+            detail="Scheme document search failed."
         )
-    
+
+
 @app.post("/haqpath/ask")
 def ask_haqpath(request: HaqPathSearchRequest):
 
     if not request.question.strip():
         raise HTTPException(
             status_code=400,
-            detail="Question cannot be empty"
+            detail="Question cannot be empty."
         )
 
     try:
@@ -426,7 +817,10 @@ def ask_haqpath(request: HaqPathSearchRequest):
 
         if not matches:
             return {
-                "answer": "I couldn't find relevant information in the available scheme documents.",
+                "answer": (
+                    "I couldn't find relevant information "
+                    "in the available scheme documents."
+                ),
                 "sources": []
             }
 
@@ -435,6 +829,7 @@ def ask_haqpath(request: HaqPathSearchRequest):
             matches,
             request.language
         )
+
         sources = []
         seen_sources = set()
 
@@ -446,6 +841,7 @@ def ask_haqpath(request: HaqPathSearchRequest):
 
             if source_key not in seen_sources:
                 seen_sources.add(source_key)
+
                 sources.append({
                     "scheme_name": match.get("scheme_name"),
                     "filename": match.get("filename"),
@@ -458,226 +854,85 @@ def ask_haqpath(request: HaqPathSearchRequest):
             "sources": sources
         }
 
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=str(e)
-        )
-    
-@app.post("/haqpath/find-schemes")
-
-def find_schemes(profile: EligibilityProfile):
-
-    query = f"""
-    Find government schemes relevant to this citizen.
-
-    Age: {profile.age}
-    State: {profile.state}
-    Area: {profile.area}
-    Occupation: {profile.occupation}
-    Annual family income: {profile.income} rupees
-    Social category: {profile.category}
-        Education level: {profile.education_level}
-    Current class/course: {profile.course}
-    Institution type: {profile.institution_type}
-    Academic status: {profile.academic_status}
-
-    Existing pucca house: {profile.owns_pucca_house}
-    Previous housing benefit: {profile.previous_housing_benefit}
-
-    Cultivable land: {profile.has_cultivable_land}
-    Institutional landholder: {profile.institutional_landholder}
-    PM-KISAN exclusion category: {profile.family_has_exclusion_category}
-    PM-JAY beneficiary status: {profile.pmjay_beneficiary_status}
-
-    Explain relevant schemes, eligibility, benefits,
-    exclusions and official application sources.
-    Mention missing information. Do not assume eligibility.
-    """
-
-    try:
-        # 1. Retrieve documents using RAG
-        results = search_haqpath_chunks(query, top_k=10)
-
-        documents = results.get("documents", [[]])[0]
-        metadatas = results.get("metadatas", [[]])[0]
-
-        matches = []
-
-        for document, metadata in zip(documents, metadatas):
-            matches.append({
-                "content": document,
-                "scheme_name": metadata.get("scheme_name"),
-                "filename": metadata.get("filename"),
-                "source_url": metadata.get("source_url")
-            })
-
-        # 2. Generate AI explanation if documents exist
-        if matches:
-           answer = generate_haqpath_answer(
-    query,
-    matches
-)
-        else:
-            answer = "No relevant scheme documents were found in the document database. Eligibility assessments below are based on configured scheme rules only."
-
-        # 3. Run eligibility checks independently of RAG
-        eligibility = check_eligibility(profile)
-        relevant_results = eligibility.get("results", [])
-
-        # 4. Scheme-specific follow-up questions
-        follow_up_questions = []
-
-        pmay_found = any(
-            "PMAY" in item["scheme_id"].upper()
-            or "AWAS" in item["scheme_name"].upper()
-            for item in relevant_results
-        )
-
-        if pmay_found:
-
-            if profile.owns_pucca_house not in ["Yes", "No"]:
-                follow_up_questions.append({
-                    "id": "owns_pucca_house",
-                    "question": "Does your family own a pucca house anywhere in India?",
-                    "options": ["Yes", "No"]
-                })
-
-            if profile.previous_housing_benefit not in ["Yes", "No"]:
-                follow_up_questions.append({
-                    "id": "previous_housing_benefit",
-                    "question": "Has your family received a government housing scheme benefit in the last 20 years?",
-                    "options": ["Yes", "No", "Not sure"]
-                })
-
-        # 5. Remove duplicate sources
-        sources = []
-        seen_sources = set()
-
-        for match in matches:
-            source_url = match.get("source_url")
-
-            if source_url and source_url not in seen_sources:
-                seen_sources.add(source_url)
-
-                sources.append({
-                    "scheme_name": match.get("scheme_name"),
-                    "filename": match.get("filename"),
-                    "source_url": source_url
-                })
-
-        # 6. Return all configured eligibility results
-        return {
-            "answer": answer,
-            "sources": sources,
-            "follow_up_questions": follow_up_questions,
-            "results": relevant_results
-        }
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Unable to find schemes: {str(e)}"
+            detail="Unable to answer your scheme question."
         )
 
 
-
-@app.post("/ask-document")
-def ask_document(request: SearchRequest):
-    if not request.question.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="Question cannot be empty"
-        )
-
-    try:
-        results = search_chunks(
-            request.question,
-            top_k=request.top_k
-        )
-
-        documents = results.get("documents", [[]])[0]
-        metadatas = results.get("metadatas", [[]])[0]
-
-        matches = []
-
-        for document, metadata in zip(documents, metadatas):
-            matches.append({
-                "text": document,
-                "filename": metadata.get("filename")
-            })
-
-        if not matches:
-            return {
-                "answer": "I couldn't find relevant information in your uploaded documents.",
-                "sources": []
-            }
-
-        answer = generate_document_answer(
-            request.question,
-            matches
-        )
-
-        return {
-            "question": request.question,
-            "answer": answer,
-            "sources": list({
-                match["filename"] for match in matches
-            })
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    
-from typing import Annotated
-
+# --------------------------------------------------
+# BULK SCHEME PDF UPLOAD
+# --------------------------------------------------
 
 @app.post("/haqpath/upload-schemes-bulk")
 async def upload_schemes_bulk(file: UploadFile = File(...)):
 
-    if not file.filename.lower().endswith(".zip"):
+    if not file.filename or not file.filename.lower().endswith(".zip"):
         raise HTTPException(
             status_code=400,
             detail="Please upload a ZIP file containing PDFs."
         )
 
-    contents = await file.read()
-
     try:
+        contents = await file.read()
+
+        if not contents:
+            raise HTTPException(
+                status_code=400,
+                detail="The ZIP file is empty."
+            )
+
+        if len(contents) > 100 * 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail="ZIP file is too large. Maximum allowed size is 100 MB."
+            )
+
         uploaded = []
         failed = []
 
         with zipfile.ZipFile(io.BytesIO(contents)) as archive:
 
-            for filename in archive.namelist():
+            pdf_entries = [
+                item for item in archive.infolist()
+                if not item.is_dir()
+                and item.filename.lower().endswith(".pdf")
+            ]
 
-                if filename.endswith("/"):
-                    continue
+            if len(pdf_entries) > 100:
+                raise HTTPException(
+                    status_code=413,
+                    detail="A maximum of 100 PDFs can be uploaded at once."
+                )
 
-                if not filename.lower().endswith(".pdf"):
-                    continue
+            for entry in pdf_entries:
+
+                filename = Path(entry.filename).name
 
                 try:
-                    pdf_data = archive.read(filename)
-                    pdf = PdfReader(io.BytesIO(pdf_data))
+                    if entry.file_size > MAX_PDF_SIZE:
+                        failed.append({
+                            "filename": filename,
+                            "error": "PDF exceeds the 15 MB size limit."
+                        })
+                        continue
 
-                    text = ""
+                    pdf_data = archive.read(entry)
 
-                    for page in pdf.pages:
-                        text += page.extract_text() or ""
+                    text, total_pages = extract_pdf_text(pdf_data)
 
                     chunks = split_text(text)
 
                     if not chunks:
                         failed.append({
                             "filename": filename,
-                            "error": "No readable text found"
+                            "error": "No readable text found."
                         })
                         continue
 
                     scheme_name = (
-                        filename.rsplit("/", 1)[-1]
-                        .rsplit(".", 1)[0]
+                        filename.rsplit(".", 1)[0]
                         .replace("_", " ")
                         .replace("-", " ")
                     )
@@ -692,7 +947,7 @@ async def upload_schemes_bulk(file: UploadFile = File(...)):
                     uploaded.append({
                         "scheme_name": scheme_name,
                         "filename": filename,
-                        "pages": len(pdf.pages),
+                        "pages": total_pages,
                         "stored_chunks": stored_count
                     })
 
@@ -709,23 +964,26 @@ async def upload_schemes_bulk(file: UploadFile = File(...)):
             "failed": failed
         }
 
+    except HTTPException:
+        raise
+
     except zipfile.BadZipFile:
         raise HTTPException(
             status_code=400,
             detail="Invalid ZIP file."
         )
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Bulk scheme upload failed."
+        )
 
+    finally:
+        await file.close()
+@app.get("/debug-session/{session_id}")
+def debug_session(session_id: str):
     return {
-        "uploaded_count": len(uploaded),
-        "failed_count": len(failed),
-        "uploaded": uploaded,
-        "failed": failed
+        "session_id": session_id,
+        "files": get_session_files(session_id)
     }
-
-
-
-
-
