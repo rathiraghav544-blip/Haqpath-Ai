@@ -10,19 +10,18 @@ from pydantic import BaseModel, Field
 from pypdf import PdfReader
 from starlette.concurrency import run_in_threadpool
 
-from schemes_data import SCHEMES, SCHEME_CATEGORIES
-from ai_engine import (
+from .schemes_data import SCHEMES, SCHEME_CATEGORIES
+from .ai_engine import (
     generate_haqpath_answer,
     generate_document_answer
 )
-from vector_store import (
+from .vector_store import (
     store_chunks,
     search_chunks,
     clear_session,
     store_haqpath_chunks,
     search_haqpath_chunks
 )
-
 
 # --------------------------------------------------
 # CONFIGURATION

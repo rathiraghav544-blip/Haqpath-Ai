@@ -85,9 +85,9 @@ function App() {
       <a href="#explore" className="primary-button">
         Explore opportunities →
       </a>
-      <a href="#assistant" className="secondary-button">
-        Ask Suvidha AI
-      </a>
+      <a href="#my-documents" className="secondary-button">
+  Ask Suvidha AI →
+</a>
     </div>
 
     <div className="trust-line">

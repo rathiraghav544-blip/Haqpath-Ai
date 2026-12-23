@@ -443,7 +443,18 @@ async function clearDocuments() {
               <option value="Hindi">हिन्दी</option>
             </select>
           </div>
-
+           <div className="suggested-questions">
+  <span>Try asking</span>
+  <button type="button" onClick={() => setQuestion("Summarize all uploaded documents")}>
+    Summarize my PDFs
+  </button>
+  <button type="button" onClick={() => setQuestion("Compare the main points across my uploaded PDFs")}>
+    Compare documents
+  </button>
+  <button type="button" onClick={() => setQuestion("What are the most important points in my documents?")}>
+    Key takeaways
+  </button>
+</div>
           <textarea
             placeholder="Example: Compare the main points in my uploaded PDFs..."
             value={question}
