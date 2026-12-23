@@ -17,6 +17,7 @@ from ai_engine import (
 from vector_store import (
     store_chunks,
     search_chunks,
+    clear_session,
     store_haqpath_chunks,
     search_haqpath_chunks
 )
@@ -671,24 +672,20 @@ def ask_document(request: SearchRequest):
             "sources": verified_sources
         }
 
-    except HTTPException:
-        raise
-
-    except Exception:
+    except Exception as e:
         import logging
+        import traceback
 
         logging.exception(
-            "Error inside /ask-document endpoint"
+            "Error inside /ask-document endpoint: %s", str(e)
         )
+
+        traceback.print_exc()
 
         raise HTTPException(
-            status_code=502,
-            detail=(
-                "The document assistant is temporarily unable "
-                "to generate an answer. Please try again."
-            )
+            status_code=500,
+            detail=f"Document assistant error: {str(e)}"
         )
-
 
 # --------------------------------------------------
 # SCHEME DOCUMENT KNOWLEDGE BASE
@@ -983,7 +980,16 @@ async def upload_schemes_bulk(file: UploadFile = File(...)):
         await file.close()
 @app.get("/debug-session/{session_id}")
 def debug_session(session_id: str):
-    return {
-        "session_id": session_id,
-        "files": get_session_files(session_id)
-    }
+    return {"session_id": session_id}
+@app.delete("/clear-session/{session_id}")
+def delete_session(session_id: str):
+    try:
+        result = clear_session(session_id)
+        return result
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to clear session documents."
+        )
+

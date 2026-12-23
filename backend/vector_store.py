@@ -393,3 +393,25 @@ def get_session_files(session_id):
             files[filename] = files.get(filename, 0) + 1
 
     return files
+def clear_session(session_id):
+    if not session_id:
+        raise ValueError("Session ID is required.")
+
+    files_before = get_session_files(session_id)
+
+    chunks_before = sum(files_before.values())
+
+    campus_documents[:] = [
+        item for item in campus_documents
+        if item.get("metadata", {}).get("session_id") != session_id
+    ]
+
+    print(f"Cleared session: {session_id}")
+    print(f"Deleted chunks: {chunks_before}")
+
+    return {
+        "session_id": session_id,
+        "deleted_files": len(files_before),
+        "deleted_chunks": chunks_before,
+        "message": "Session documents cleared successfully."
+    }

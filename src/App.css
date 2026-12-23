@@ -2564,3 +2564,734 @@ body {
 .document-answer li {
   margin: 5px 0;
 }
+/* Uploaded Documents Header */
+.uploaded-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.uploaded-list-heading h3 {
+  margin: 0;
+}
+
+/* Clear Documents Button */
+.clear-documents-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid rgba(185, 92, 65, 0.25);
+  border-radius: 9px;
+  background: rgba(185, 92, 65, 0.07);
+  color: #a64e38;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.clear-documents-button::before {
+  content: "⌫";
+  font-size: 15px;
+}
+
+.clear-documents-button:hover:not(:disabled) {
+  background: rgba(185, 92, 65, 0.14);
+  border-color: rgba(185, 92, 65, 0.45);
+  transform: translateY(-1px);
+}
+
+.clear-documents-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .uploaded-list-heading {
+    align-items: flex-start;
+  }
+
+  .clear-documents-button {
+    padding: 8px 11px;
+  }
+}
+/* =====================================
+   SUVIDHA — FULL PAGE DOCUMENT STUDIO
+===================================== */
+
+.documents-section {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  padding: 95px 7%;
+  box-sizing: border-box;
+  background: #f8faf6;
+}
+
+/* Main heading */
+
+.documents-heading {
+  width: 100%;
+  max-width: 1250px;
+  margin: 0 auto 55px;
+  text-align: left;
+}
+
+.documents-heading .eyebrow {
+  color: #65816a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.documents-heading h2 {
+  margin: 18px 0 14px;
+  color: #203d2d;
+  font-size: clamp(42px, 5vw, 65px);
+  line-height: 1.1;
+  letter-spacing: -2.5px;
+}
+
+.documents-heading p {
+  max-width: 680px;
+  color: #718075;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* Full page content */
+
+.document-panel {
+  width: 100%;
+  max-width: 1250px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Upload section */
+
+.upload-area {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 38px 42px;
+  background: #ffffff;
+  border: 1px solid #e6ece4;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(35, 65, 45, 0.035);
+  text-align: left;
+}
+
+.upload-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: #edf4ec;
+  color: #315d43;
+  font-size: 27px;
+}
+
+.upload-area h3 {
+  color: #203d2d;
+  font-size: 23px;
+  margin: 0 0 10px;
+}
+
+.upload-area p {
+  color: #7b887e;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.upload-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  padding: 13px 22px;
+  border-radius: 9px;
+  background: #315d43;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.upload-label:hover {
+  background: #254b35;
+}
+
+.selected-files {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.selected-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 11px 14px;
+  background: #f7faf6;
+  border: 1px solid #e7ede5;
+  border-radius: 9px;
+}
+
+.selected-file-name {
+  color: #405448;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Uploaded documents */
+
+.uploaded-list {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 30px 38px;
+  background: #ffffff;
+  border: 1px solid #e6ece4;
+  border-radius: 18px;
+}
+
+.uploaded-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.uploaded-list-heading h3 {
+  margin: 0;
+  color: #203d2d;
+  font-size: 20px;
+}
+
+/* Ask Documents workspace */
+
+.document-chat {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 42px;
+  background: #ffffff;
+  border: 1px solid #e6ece4;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(35, 65, 45, 0.035);
+  text-align: left;
+}
+
+.document-chat h3 {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  color: #203d2d;
+  font-size: 29px;
+  letter-spacing: -0.7px;
+}
+
+.document-chat h3::after {
+  content: "Ask questions and understand your documents with AI.";
+  display: block;
+  margin-top: 10px;
+  color: #87938a;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.document-chat .language-selector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 28px 0 20px;
+  padding: 15px 18px;
+  background: #f8faf7;
+  border: 1px solid #e8eee6;
+  border-radius: 10px;
+}
+
+.document-chat .language-selector label {
+  color: #53675a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.document-chat .language-selector select {
+  min-width: 150px;
+  padding: 11px 14px;
+  border: 1px solid #dfe7dc;
+  border-radius: 8px;
+  background: white;
+  color: #315541;
+}
+
+.document-chat textarea {
+  width: 100%;
+  min-height: 170px;
+  box-sizing: border-box;
+  padding: 22px;
+  border: 1px solid #e0e8de;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #30483a;
+  font-size: 15px;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.document-chat textarea:focus {
+  outline: none;
+  border-color: #729477;
+  box-shadow: 0 0 0 3px rgba(91, 132, 96, 0.08);
+}
+
+.document-chat .primary-button {
+  min-width: 175px;
+  min-height: 48px;
+  margin-top: 18px;
+  padding: 13px 24px;
+  border-radius: 9px;
+  background: #315d43;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.document-chat .primary-button:hover:not(:disabled) {
+  background: #254b35;
+}
+
+/* AI response */
+
+.document-answer {
+  margin-top: 30px;
+  padding: 30px 34px;
+  background: #f9fbf8;
+  border: 1px solid #e6ece4;
+  border-left: 4px solid #64866a;
+  border-radius: 12px;
+  color: #405448;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+/* Clear button */
+
+.clear-documents-button {
+  padding: 10px 16px;
+  border: 1px solid #eadbd6;
+  border-radius: 8px;
+  background: #fff9f7;
+  color: #a64e38;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .documents-section {
+    padding: 65px 5%;
+  }
+
+  .documents-heading {
+    margin-bottom: 35px;
+  }
+
+  .documents-heading h2 {
+    font-size: 39px;
+    letter-spacing: -1.5px;
+  }
+
+  .upload-area,
+  .uploaded-list,
+  .document-chat {
+    padding: 25px 20px;
+  }
+
+  .document-chat h3 {
+    font-size: 24px;
+  }
+
+  .document-chat .language-selector {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .document-chat .language-selector select {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .documents-section {
+    padding: 48px 18px;
+  }
+
+  .documents-heading h2 {
+    font-size: 34px;
+  }
+
+  .documents-heading p {
+    font-size: 14px;
+  }
+
+  .uploaded-list-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .document-answer {
+    padding: 20px 17px;
+  }
+}
+/* Soft Sage Green Background */
+
+.documents-section {
+  background: #edf3eb !important;
+}
+
+.upload-area,
+.uploaded-list,
+.document-chat {
+  background: #f9fbf7 !important;
+  border-color: #dce7d9;
+}
+
+.document-chat .language-selector {
+  background: #eef4ec !important;
+}
+
+.document-answer {
+  background: #eff5ed !important;
+}
+/* My Documents — Typography */
+
+.documents-heading h2 {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: clamp(42px, 4.5vw, 58px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -2px !important;
+  line-height: 1.15 !important;
+  color: #1f3d2c !important;
+  margin: 16px 0 !important;
+}
+
+.documents-heading .eyebrow {
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: #66836b;
+}
+
+.documents-heading p {
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.8;
+  color: #66776a;
+}
+
+@media (max-width: 600px) {
+  .documents-heading h2 {
+    font-size: 37px !important;
+    letter-spacing: -1.3px !important;
+  }
+}
+/* SUVIDHA — DOCUMENTS TYPOGRAPHY FINAL */
+
+.documents-heading {
+  max-width: 1250px;
+  margin: 0 auto 55px;
+}
+
+.documents-heading .eyebrow {
+  display: inline-block;
+  margin-bottom: 15px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: #52765a;
+}
+
+.documents-heading h2 {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: clamp(44px, 5vw, 64px) !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -2.8px !important;
+  color: #1c3929 !important;
+  margin: 0 0 20px !important;
+}
+
+.documents-heading p {
+  max-width: 680px;
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 1.9 !important;
+  letter-spacing: 0.05px !important;
+  color: #596e5e !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 600px) {
+  .documents-heading h2 {
+    font-size: 38px !important;
+    letter-spacing: -1.5px !important;
+  }
+
+  .documents-heading p {
+    font-size: 14px !important;
+    line-height: 1.8 !important;
+  }
+}
+/* SUVIDHA — UPLOAD SECTION POLISH */
+
+.upload-area {
+  padding: 42px !important;
+  background: rgba(249, 252, 247, 0.85) !important;
+  border: 1px solid #dce8d9 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 28px rgba(39, 75, 48, 0.045) !important;
+  text-align: left !important;
+}
+
+.upload-icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 14px !important;
+  background: #e5efe3 !important;
+  color: #315d43 !important;
+  font-size: 27px !important;
+}
+
+.upload-area h3 {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 23px !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.6px !important;
+  color: #23432f !important;
+  margin: 0 0 10px !important;
+}
+
+.upload-area p {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.8 !important;
+  color: #718174 !important;
+}
+
+.upload-label {
+  padding: 13px 23px !important;
+  margin-top: 18px !important;
+  border-radius: 9px !important;
+  background: #315d43 !important;
+  font-family: 'Manrope', sans-serif !important;
+  font-weight: 650 !important;
+  transition: all 0.2s ease !important;
+}
+
+.upload-label:hover {
+  background: #234b33 !important;
+  transform: translateY(-1px);
+}
+
+.selected-file {
+  background: #f1f6ef !important;
+  border-color: #dce8d9 !important;
+  border-radius: 9px !important;
+}
+
+@media (max-width: 600px) {
+  .upload-area {
+    padding: 25px 20px !important;
+  }
+}
+/* SUVIDHA — ASK DOCUMENTS FINAL POLISH */
+
+.document-chat {
+  padding: 42px !important;
+  background: #f9fbf7 !important;
+  border: 1px solid #dce7d9 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 28px rgba(39, 75, 48, 0.045) !important;
+}
+
+.document-chat h3 {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 27px !important;
+  font-weight: 800 !important;
+  letter-spacing: -1px !important;
+  color: #203d2d !important;
+  margin-bottom: 12px !important;
+}
+
+.document-chat h3::after {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.7 !important;
+  font-weight: 400 !important;
+  color: #78877b !important;
+  letter-spacing: 0 !important;
+}
+
+.document-chat .language-selector {
+  padding: 15px 18px !important;
+  margin: 25px 0 20px !important;
+  background: #edf4eb !important;
+  border: 1px solid #dce8d9 !important;
+  border-radius: 10px !important;
+}
+
+.document-chat .language-selector label {
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #405b46 !important;
+}
+
+.document-chat .language-selector select {
+  padding: 11px 14px !important;
+  border: 1px solid #d6e2d3 !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  color: #315541 !important;
+  font-family: 'Manrope', sans-serif;
+}
+
+.document-chat textarea {
+  min-height: 155px !important;
+  padding: 20px !important;
+  background: #ffffff !important;
+  border: 1px solid #dce6da !important;
+  border-radius: 12px !important;
+  color: #30483a !important;
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.8 !important;
+}
+
+.document-chat textarea:focus {
+  border-color: #78977a !important;
+  box-shadow: 0 0 0 4px rgba(91, 132, 96, 0.08) !important;
+}
+
+.document-chat .primary-button {
+  min-height: 47px !important;
+  padding: 12px 25px !important;
+  margin-top: 17px !important;
+  border-radius: 9px !important;
+  background: #315d43 !important;
+  color: #ffffff !important;
+  font-family: 'Manrope', sans-serif !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+.document-chat .primary-button:hover:not(:disabled) {
+  background: #234b33 !important;
+  transform: translateY(-1px);
+}
+
+.document-answer {
+  padding: 28px 30px !important;
+  background: #edf4eb !important;
+  border: 1px solid #dce8d9 !important;
+  border-left: 4px solid #66866b !important;
+  border-radius: 12px !important;
+  color: #405448 !important;
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.85 !important;
+}
+
+@media (max-width: 600px) {
+  .document-chat {
+    padding: 25px 19px !important;
+  }
+
+  .document-chat h3 {
+    font-size: 23px !important;
+  }
+
+  .document-answer {
+    padding: 20px 17px !important;
+  }
+}
+/* SUVIDHA — DOCUMENT LIBRARY */
+
+.uploaded-list {
+  padding: 30px 38px !important;
+  background: #f9fbf7 !important;
+  border: 1px solid #dce7d9 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 5px 22px rgba(39, 75, 48, 0.035) !important;
+}
+
+.uploaded-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px !important;
+}
+
+.uploaded-list-heading h3 {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.5px !important;
+  color: #23432f !important;
+  margin: 0 !important;
+}
+
+.clear-documents-button {
+  padding: 9px 15px !important;
+  border: 1px solid #e8d9d3 !important;
+  border-radius: 8px !important;
+  background: #fff9f7 !important;
+  color: #a6533d !important;
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  transition: background 0.2s ease !important;
+}
+
+.clear-documents-button:hover:not(:disabled) {
+  background: #f8eae5 !important;
+  transform: none !important;
+}
+
+@media (max-width: 600px) {
+  .uploaded-list {
+    padding: 23px 18px !important;
+  }
+
+  .uploaded-list-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
