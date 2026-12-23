@@ -8,6 +8,7 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
+from starlette.concurrency import run_in_threadpool
 
 from schemes_data import SCHEMES, SCHEME_CATEGORIES
 from ai_engine import (
@@ -503,10 +504,13 @@ async def upload_pdf(
 
         contents = await read_upload_safely(file)
 
-        text, total_pages = extract_pdf_text(contents)
+        text, total_pages = await run_in_threadpool(
+            extract_pdf_text, contents
+        )
 
-        chunks = split_text(text)
-
+        chunks = await run_in_threadpool(
+            split_text, text
+        )
         if not chunks:
             raise HTTPException(
                 status_code=400,
