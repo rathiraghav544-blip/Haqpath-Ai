@@ -2,42 +2,29 @@
 import { useState, useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+const API_URL = (import.meta.env.VITE_API_URL || 'https://haqpath-ai-backend.onrender.com').replace(/\/$/, '')
 const MAX_FILE_SIZE = 15 * 1024 * 1024
 
 async function readApiResponse(response) {
   const text = await response.text()
-
   let data = {}
-
   try {
     data = text ? JSON.parse(text) : {}
   } catch {
-    throw new Error(
-      `Server returned an invalid response (${response.status}). Please try again.`
-    )
+    throw new Error(`Server returned an invalid response (${response.status}). Please try again.`)
   }
-
-  if (!response.ok) {
-    throw new Error(
-      data.detail || data.message || `Request failed (${response.status})`
-    )
-  }
-
+  if (!response.ok) throw new Error(data.detail || data.message || `Request failed (${response.status})`)
   return data
 }
 
 function getSessionId() {
   const storageKey = 'suvidha_document_session'
-
   try {
     let existingId = sessionStorage.getItem(storageKey)
-
     if (!existingId) {
       existingId = crypto.randomUUID()
       sessionStorage.setItem(storageKey, existingId)
     }
-
     return existingId
   } catch {
     return crypto.randomUUID()
@@ -46,29 +33,37 @@ function getSessionId() {
 
 function DocumentAssistant({ language, setLanguage }) {
   const [sessionId] = useState(getSessionId)
-  console.log("SUVIDHA SESSION ID:", sessionId)
-
   const [files, setFiles] = useState([])
   const [uploaded, setUploaded] = useState([])
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [sources, setSources] = useState([])
-
   const [loading, setLoading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState('')
   const [error, setError] = useState('')
-
   const abortController = useRef(null)
   const mounted = useRef(true)
 
   useEffect(() => {
     mounted.current = true
 
+    fetch(`${API_URL}/session-files/${encodeURIComponent(sessionId)}`)
+      .then(readApiResponse)
+      .then(data => {
+        if (mounted.current && Array.isArray(data.files)) {
+          setUploaded(data.files.map(file => ({
+            name: file.name,
+            chunks: file.chunks || 0
+          })))
+        }
+      })
+      .catch(() => {})
+
     return () => {
       mounted.current = false
       abortController.current?.abort()
     }
-  }, [])
+  }, [sessionId])
 
   function handleFileSelection(event) {
     const selectedFiles = Array.from(event.target.files || [])
@@ -76,8 +71,7 @@ function DocumentAssistant({ language, setLanguage }) {
     const rejectedFiles = []
 
     for (const file of selectedFiles) {
-      const isPDF =
-        file.type === 'application/pdf' ||
+      const isPDF = file.type === 'application/pdf' ||
         file.name.toLowerCase().endsWith('.pdf')
 
       if (!isPDF) {
@@ -98,14 +92,11 @@ function DocumentAssistant({ language, setLanguage }) {
           existing.name === file.name && existing.size === file.size
         )
 
-      if (alreadySelected) continue
-
-      validFiles.push(file)
+      if (!alreadySelected) validFiles.push(file)
     }
 
     setFiles(previous => [...previous, ...validFiles])
     setError(rejectedFiles.join('\n'))
-
     event.target.value = ''
   }
 
@@ -163,39 +154,29 @@ function DocumentAssistant({ language, setLanguage }) {
 
       if (successfulUploads.length) {
         setUploaded(previous => {
-          const existing = new Set(previous.map(file => file.name))
-
-          const newFiles = successfulUploads.filter(
-            file => !existing.has(file.name)
-          )
-
-          return [...previous, ...newFiles]
+          const byName = new Map(previous.map(file => [file.name, file]))
+          successfulUploads.forEach(file => byName.set(file.name, file))
+          return Array.from(byName.values())
         })
       }
 
       setFiles(previous =>
         previous.filter(file =>
-          !successfulUploads.some(
-            success => success.name === file.name
-          )
+          !successfulUploads.some(success => success.name === file.name)
         )
       )
 
       if (failedUploads.length) {
         setError(
-          failedUploads
-            .map(file => `${file.name}: ${file.reason}`)
-            .join('\n')
+          failedUploads.map(file => `${file.name}: ${file.reason}`).join('\n')
         )
       }
 
-      if (successfulUploads.length) {
-        setAnswer(
-          `${successfulUploads.length} document(s) uploaded successfully. You can now ask questions about them.`
-        )
-      } else {
-        setAnswer('')
-      }
+      setAnswer(
+        successfulUploads.length
+          ? `${successfulUploads.length} document(s) uploaded successfully. You can now ask questions about them.`
+          : ''
+      )
     } finally {
       if (mounted.current) {
         setLoading(false)
@@ -203,43 +184,41 @@ function DocumentAssistant({ language, setLanguage }) {
       }
     }
   }
-async function clearDocuments() {
-  if (loading || uploaded.length === 0) return
 
-  const confirmed = window.confirm(
-    'Are you sure you want to delete all uploaded PDFs from this session?'
-  )
+  async function clearDocuments() {
+    if (loading || uploaded.length === 0) return
 
-  if (!confirmed) return
-
-  setLoading(true)
-  setError('')
-  setAnswer('')
-
-  try {
-    const response = await fetch(
-      `${API_URL}/clear-session/${encodeURIComponent(sessionId)}`,
-      { method: 'DELETE' }
+    const confirmed = window.confirm(
+      'Are you sure you want to delete all uploaded PDFs from this session?'
     )
 
-    await readApiResponse(response)
+    if (!confirmed) return
 
-    if (!mounted.current) return
+    setLoading(true)
+    setError('')
+    setAnswer('')
 
-    setUploaded([])
-    setSources([])
-    setAnswer('All uploaded documents have been cleared successfully.')
+    try {
+      const response = await fetch(
+        `${API_URL}/clear-session/${encodeURIComponent(sessionId)}`,
+        { method: 'DELETE' }
+      )
 
-  } catch (error) {
-    if (mounted.current) {
-      setError(error.message)
-    }
-  } finally {
-    if (mounted.current) {
-      setLoading(false)
+      await readApiResponse(response)
+
+      if (!mounted.current) return
+
+      setUploaded([])
+      setFiles([])
+      setSources([])
+      setAnswer('All uploaded documents have been cleared successfully.')
+    } catch (requestError) {
+      if (mounted.current) setError(requestError.message)
+    } finally {
+      if (mounted.current) setLoading(false)
     }
   }
-}
+
   async function askQuestion() {
     if (!question.trim() || loading) return
 
@@ -254,9 +233,7 @@ async function clearDocuments() {
     try {
       const response = await fetch(`${API_URL}/ask-document`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({
           question: question.trim(),
@@ -277,10 +254,7 @@ async function clearDocuments() {
       setSources(Array.isArray(data.sources) ? data.sources : [])
     } catch (requestError) {
       if (requestError.name === 'AbortError') return
-
-      if (mounted.current) {
-        setError(requestError.message)
-      }
+      if (mounted.current) setError(requestError.message)
     } finally {
       if (mounted.current) {
         setLoading(false)
@@ -291,7 +265,6 @@ async function clearDocuments() {
 
   return (
     <section className="documents-section" id="my-documents">
-
       <div className="documents-heading">
         <span className="eyebrow">YOUR PERSONAL KNOWLEDGE SPACE</span>
         <h2>My Documents</h2>
@@ -302,21 +275,15 @@ async function clearDocuments() {
       </div>
 
       <div className="document-panel">
-
-        {/* PDF UPLOAD */}
-
         <div className="upload-area">
           <div className="upload-icon">↑</div>
-
           <h3>Upload your PDFs</h3>
-
           <p>
             Select one or multiple PDF documents for AI-powered assistance.
           </p>
 
           <label className="upload-label">
             Choose PDF files
-
             <input
               type="file"
               accept=".pdf,application/pdf"
@@ -334,11 +301,7 @@ async function clearDocuments() {
                   key={`${file.name}-${file.size}-${index}`}
                 >
                   <span>📄</span>
-
-                  <span className="selected-file-name">
-                    {file.name}
-                  </span>
-
+                  <span className="selected-file-name">{file.name}</span>
                   <button
                     type="button"
                     className="remove-file"
@@ -365,34 +328,27 @@ async function clearDocuments() {
             onClick={uploadFiles}
             disabled={loading || !files.length}
           >
-            {loading
-              ? 'Processing...'
-              : `Upload documents ↑ (${files.length})`}
+            {loading ? 'Processing...' : `Upload documents ↑ (${files.length})`}
           </button>
 
-          <small>
-            PDF files only · Maximum 15 MB per file
-          </small>
+          <small>PDF files only · Maximum 15 MB per file</small>
         </div>
 
-        {/* UPLOADED DOCUMENTS */}
-
         <div className="uploaded-list">
+          <div className="uploaded-list-heading">
+            <h3>Uploaded documents ({uploaded.length})</h3>
 
-  <div className="uploaded-list-heading">
-    <h3>Uploaded documents ({uploaded.length})</h3>
-
-    {uploaded.length > 0 && (
-      <button
-        type="button"
-        className="clear-documents-button"
-        onClick={clearDocuments}
-        disabled={loading}
-      >
-        Clear documents
-      </button>
-    )}
-  </div>
+            {uploaded.length > 0 && (
+              <button
+                type="button"
+                className="clear-documents-button"
+                onClick={clearDocuments}
+                disabled={loading}
+              >
+                Clear documents
+              </button>
+            )}
+          </div>
 
           {uploaded.length === 0 ? (
             <p className="empty-message">
@@ -405,34 +361,24 @@ async function clearDocuments() {
                 key={`${file.name}-${index}`}
               >
                 <span>📕</span>
-
                 <div>
                   <strong>{file.name}</strong>
-
-                  <small>
-                    {file.chunks} sections processed
-                  </small>
+                  <small>{file.chunks} sections processed</small>
                 </div>
               </div>
             ))
           )}
         </div>
 
-        {/* DOCUMENT CHAT */}
-
         <div className="document-chat">
           <h3>Ask your documents</h3>
-
           <p>
-            Ask questions, summarize PDFs, or compare information
-            across your uploaded documents.
+            Ask questions, summarize PDFs, or compare information across
+            your uploaded documents.
           </p>
 
           <div className="language-selector">
-            <label htmlFor="document-language">
-              Response language:
-            </label>
-
+            <label htmlFor="document-language">Response language:</label>
             <select
               id="document-language"
               value={language}
@@ -443,18 +389,33 @@ async function clearDocuments() {
               <option value="Hindi">हिन्दी</option>
             </select>
           </div>
-           <div className="suggested-questions">
-  <span>Try asking</span>
-  <button type="button" onClick={() => setQuestion("Summarize all uploaded documents")}>
-    Summarize my PDFs
-  </button>
-  <button type="button" onClick={() => setQuestion("Compare the main points across my uploaded PDFs")}>
-    Compare documents
-  </button>
-  <button type="button" onClick={() => setQuestion("What are the most important points in my documents?")}>
-    Key takeaways
-  </button>
-</div>
+
+          <div className="suggested-questions">
+            <span>Try asking</span>
+            <button
+              type="button"
+              onClick={() => setQuestion('Summarize all uploaded documents')}
+            >
+              Summarize my PDFs
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setQuestion('Compare the main points across my uploaded PDFs')
+              }
+            >
+              Compare documents
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setQuestion('What are the most important points in my documents?')
+              }
+            >
+              Key takeaways
+            </button>
+          </div>
+
           <textarea
             placeholder="Example: Compare the main points in my uploaded PDFs..."
             value={question}
@@ -485,12 +446,9 @@ async function clearDocuments() {
               {sources.length > 0 && (
                 <div className="document-sources">
                   <strong>Sources</strong>
-
                   <ul>
                     {sources.map((source, index) => (
-                      <li key={`${source}-${index}`}>
-                        {source}
-                      </li>
+                      <li key={`${source}-${index}`}>{source}</li>
                     ))}
                   </ul>
                 </div>
@@ -498,11 +456,9 @@ async function clearDocuments() {
             </div>
           )}
         </div>
-
       </div>
     </section>
   )
 }
 
 export default DocumentAssistant
-

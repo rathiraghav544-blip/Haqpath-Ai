@@ -1,0 +1,428 @@
+
+/* =========================================
+   SUVIDHA — SCHEME EXPLORER
+   Scoped UI styles only
+========================================= */
+
+#scheme-explorer {
+  padding: 88px 6%;
+  background: #f7faf7;
+  scroll-margin-top: 90px;
+}
+
+#scheme-explorer,
+#scheme-explorer * {
+  box-sizing: border-box;
+}
+
+#scheme-explorer .documents-heading {
+  max-width: 760px;
+  margin: 0 auto 38px;
+  text-align: center;
+}
+
+#scheme-explorer .documents-heading .eyebrow {
+  display: inline-block;
+  margin-bottom: 13px;
+  color: #b87532;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+#scheme-explorer .documents-heading h2 {
+  color: #173b32;
+  font-size: clamp(28px, 4vw, 39px);
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+#scheme-explorer .documents-heading p {
+  max-width: 570px;
+  margin: 13px auto 0;
+  color: #718078;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* Main form panel */
+
+#scheme-explorer .scheme-panel {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 940px;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 44px);
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e3ebe4;
+  border-radius: 22px;
+  box-shadow: 0 14px 42px rgba(25, 58, 43, 0.07);
+}
+
+#scheme-explorer .scheme-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    #e99448 0%,
+    #f1c69d 33%,
+    #ffffff 50%,
+    #a6c9a8 70%,
+    #398354 100%
+  );
+}
+
+#scheme-explorer .scheme-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+#scheme-explorer .scheme-panel form > h3 {
+  margin: 2px 0 8px;
+  color: #173b32;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+#scheme-explorer .scheme-panel form > p {
+  margin: 0 0 12px;
+  color: #7b8980;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Section headings */
+
+#scheme-explorer .form-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  margin: 29px 0 12px;
+  padding: 0 0 13px;
+  border-bottom: 1px solid #e8eee9;
+}
+
+#scheme-explorer .form-section-heading span {
+  display: grid;
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 11px;
+  background: #edf5ef;
+  color: #28734b;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+#scheme-explorer .form-section-heading h4 {
+  margin: 0;
+  color: #244438;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+/* Labels and fields */
+
+#scheme-explorer .scheme-panel label {
+  display: block;
+  width: 100%;
+  margin: 13px 0 7px;
+  color: #34483d;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+#scheme-explorer .scheme-panel input,
+#scheme-explorer .scheme-panel select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 49px;
+  margin: 0 0 5px;
+  padding: 12px 15px;
+  appearance: auto;
+  background: #f9fbf9;
+  border: 1px solid #dfe8e1;
+  border-radius: 11px;
+  color: #263d33;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+#scheme-explorer .scheme-panel input::placeholder {
+  color: #a0aaa3;
+}
+
+#scheme-explorer .scheme-panel input:focus,
+#scheme-explorer .scheme-panel select:focus {
+  background: #ffffff;
+  border-color: #39845a;
+  box-shadow: 0 0 0 3px rgba(57, 132, 90, 0.10);
+}
+
+#scheme-explorer .scheme-panel input:hover,
+#scheme-explorer .scheme-panel select:hover {
+  border-color: #b9cdbd;
+}
+
+/* Submit button */
+
+#scheme-explorer .scheme-panel button.primary-button {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 30px;
+  padding: 14px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #236b49;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+#scheme-explorer .scheme-panel button.primary-button:hover {
+  background: #19583a;
+  box-shadow: 0 7px 18px rgba(35, 107, 73, 0.17);
+  transform: translateY(-1px);
+}
+
+#scheme-explorer .scheme-panel button.primary-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Error message */
+
+#scheme-explorer .scheme-panel .empty-message {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #f0dfc9;
+  border-left: 4px solid #d99549;
+  border-radius: 10px;
+  background: #fffaf3;
+  color: #76532e;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Results */
+
+#scheme-explorer .scheme-results {
+  width: 100%;
+  min-width: 0;
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid #e7eee8;
+}
+
+#scheme-explorer .scheme-results > h2 {
+  margin-bottom: 18px;
+  color: #193d30;
+  font-size: 23px;
+  line-height: 1.35;
+}
+
+#scheme-explorer .scheme-answer {
+  margin: 16px 0 22px;
+  padding: 22px;
+  border: 1px solid #e3ece4;
+  border-radius: 14px;
+  background: #f7faf7;
+  color: #40564a;
+  font-size: 14px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+#scheme-explorer .scheme-answer p {
+  margin-bottom: 12px;
+}
+
+#scheme-explorer .scheme-answer p:last-child {
+  margin-bottom: 0;
+}
+
+#scheme-explorer .scheme-answer h2,
+#scheme-explorer .scheme-answer h3,
+#scheme-explorer .scheme-answer h4 {
+  margin: 16px 0 9px;
+  color: #214b37;
+}
+
+#scheme-explorer .scheme-answer ul,
+#scheme-explorer .scheme-answer ol {
+  padding-left: 22px;
+  margin: 9px 0 14px;
+}
+
+#scheme-explorer .scheme-followups {
+  margin: 22px 0;
+  padding: 21px;
+  border: 1px solid #e5ece6;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+#scheme-explorer .scheme-followups h3,
+#scheme-explorer .scheme-sources h3 {
+  margin: 0 0 13px;
+  color: #234735;
+  font-size: 17px;
+}
+
+#scheme-explorer .scheme-sources {
+  margin: 22px 0;
+  padding: 20px;
+  border: 1px solid #e5ece6;
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+
+#scheme-explorer .scheme-sources p {
+  margin: 12px 0 5px;
+  color: #344b3d;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+#scheme-explorer .scheme-sources a {
+  color: #28764c;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Individual scheme cards */
+
+#scheme-explorer .scheme-result {
+  width: 100%;
+  min-width: 0;
+  margin: 17px 0;
+  padding: 24px;
+  border: 1px solid #e2ebe3;
+  border-left: 4px solid #398354;
+  border-radius: 15px;
+  background: #ffffff;
+  box-shadow: 0 7px 22px rgba(25, 58, 43, 0.045);
+  overflow-wrap: anywhere;
+}
+
+#scheme-explorer .scheme-result .eyebrow {
+  margin-bottom: 9px;
+  color: #a66d34;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+
+#scheme-explorer .scheme-result h3 {
+  margin: 5px 0 13px;
+  color: #193d30;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+#scheme-explorer .scheme-result h4 {
+  margin: 16px 0 8px;
+  color: #315441;
+  font-size: 14px;
+}
+
+#scheme-explorer .scheme-result p,
+#scheme-explorer .scheme-result li {
+  color: #607166;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+#scheme-explorer .scheme-result ul {
+  padding-left: 21px;
+  margin: 9px 0 14px;
+}
+
+#scheme-explorer .scheme-result a {
+  display: inline-block;
+  margin-top: 12px;
+  color: #26734a;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+#scheme-explorer .scheme-result a:hover {
+  text-decoration: underline;
+}
+
+#scheme-explorer .eligibility-disclaimer {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f5f8f5;
+  color: #65766b;
+  font-size: 12px;
+}
+
+/* Small screens */
+
+@media (max-width: 600px) {
+  #scheme-explorer {
+    padding: 60px 5%;
+  }
+
+  #scheme-explorer .documents-heading {
+    margin-bottom: 27px;
+  }
+
+  #scheme-explorer .documents-heading h2 {
+    font-size: 29px;
+  }
+
+  #scheme-explorer .documents-heading p {
+    font-size: 13px;
+  }
+
+  #scheme-explorer .scheme-panel {
+    padding: 25px 18px;
+    border-radius: 17px;
+  }
+
+  #scheme-explorer .scheme-panel form > h3 {
+    font-size: 22px;
+  }
+
+  #scheme-explorer .form-section-heading {
+    margin-top: 25px;
+  }
+
+  #scheme-explorer .scheme-panel input,
+  #scheme-explorer .scheme-panel select {
+    min-height: 47px;
+    font-size: 14px;
+  }
+
+  #scheme-explorer .scheme-result {
+    padding: 19px;
+  }
+
+  #scheme-explorer .scheme-answer {
+    padding: 17px;
+  }
+}

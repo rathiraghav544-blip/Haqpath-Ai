@@ -1,344 +1,680 @@
 
-import { useState } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-const API_URL = "https://haqpath-ai-backend.onrender.com"
+import { useMemo, useState } from 'react'
 
-function SchemeExplorer({ language }) {
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  'https://haqpath-ai-backend.onrender.com'
+).replace(/\/$/, '')
+const TEXT = {
+  English: {
+    eyebrow: 'DISCOVER YOUR OPPORTUNITIES',
+    title: 'Government Scheme Explorer',
+    intro: 'Share a few details to find government schemes that may fit your situation.',
+    about: 'Tell us about yourself',
+    personal: 'Personal information',
+    age: 'Age',
+    gender: 'Gender',
+    genderSelect: 'Select gender',
+    female: 'Female',
+    male: 'Male',
+    other: 'Other / Prefer not to say',
+    state: 'State / Union Territory',
+    statePlaceholder: 'e.g. Uttar Pradesh',
+    area: 'Area of residence',
+    selectArea: 'Select area',
+    urban: 'Urban',
+    rural: 'Rural',
+    occupation: 'Occupation',
+    selectOccupation: 'Select occupation',
+    student: 'Student',
+    farmer: 'Farmer',
+    employed: 'Employed',
+    selfEmployed: 'Self-employed',
+    unemployed: 'Unemployed',
+    homemaker: 'Homemaker',
+    senior: 'Senior citizen',
+    otherOccupation: 'Other',
+    income: 'Annual family income (₹)',
+    category: 'Social category (optional)',
+    prefer: 'Prefer not to say',
+    education: 'Education level',
+    selectEducation: 'Select education level',
+    school: 'School',
+    undergraduate: 'Undergraduate',
+    postgraduate: 'Postgraduate',
+    diploma: 'Diploma',
+    otherEducation: 'Other',
+    course: 'Current class / course',
+    coursePlaceholder: 'e.g. Class 10, B.Tech, B.Sc',
+    pmjay: 'Do you already know that you are a PM-JAY beneficiary?',
+    notSure: 'Not sure',
+    yes: 'Yes',
+    no: 'No',
+    find: 'Find relevant schemes →',
+    loading: 'Finding relevant schemes…',
+    results: 'Your most relevant scheme',
+    top: 'Best profile match',
+    status: 'Eligibility assessment',
+    benefits: 'What you may receive',
+    reasons: 'Why this scheme appears',
+    docs: 'Documents to keep ready',
+    official: 'Official scheme details',
+    apply: 'Open official application portal →',
+    followups: 'A few more details can improve your eligibility check',
+    update: 'Update my eligibility →',
+    updating: 'Updating…',
+    otherSchemes: 'Explore other relevant schemes',
+    otherDescription: 'You can also explore these additional schemes.',
+    view: 'View other schemes',
+    hide: 'Hide other schemes',
+    noResults: 'No configured scheme currently matches these answers. You can still check the official scheme directories.',
+    error: 'We could not check schemes right now. Please try again.',
+    disclaimer: 'This is an initial guidance check, not an approval or guarantee. Final eligibility is decided by the relevant government department and official records.',
+    selectAnswer: 'Select an answer',
+    answerHint: 'Answer the questions above before updating your eligibility.',
+    noOther: 'No additional schemes found for this profile.'
+  },
+  Hindi: {
+    eyebrow: 'APNE AVSAR JAANIYE',
+    title: 'सरकारी योजना खोजें',
+    intro: 'Apni kuch jaankari dein. Suvidha aapke liye upyogi sarkari yojanaon ko pehle dikhayega.',
+    about: 'Apne baare mein batayein',
+    personal: 'Vyaktigat jaankari',
+    age: 'Umar',
+    gender: 'Ling',
+    genderSelect: 'Ling chunein',
+    female: 'Mahila',
+    male: 'Purush',
+    other: 'Anya / Batana nahi chahte',
+    state: 'Rajya / Kendra Shasit Pradesh',
+    statePlaceholder: 'Jaise Uttar Pradesh',
+    area: 'Rehne ka kshetra',
+    selectArea: 'Kshetra chunein',
+    urban: 'Shahri',
+    rural: 'Gramin',
+    occupation: 'Aapka kaam',
+    selectOccupation: 'Kaam chunein',
+    student: 'Vidyarthi',
+    farmer: 'Kisaan',
+    employed: 'Naukri karte hain',
+    selfEmployed: 'Swayam rojgar',
+    unemployed: 'Berozgar',
+    homemaker: 'Grihini',
+    senior: 'Varishth nagrik',
+    otherOccupation: 'Anya',
+    income: 'Parivaar ki saalana aay (₹)',
+    category: 'Samajik varg (optional)',
+    prefer: 'Batana nahi chahte',
+    education: 'Shiksha ka star',
+    selectEducation: 'Shiksha chunein',
+    school: 'School',
+    undergraduate: 'Graduation',
+    postgraduate: 'Post-graduation',
+    diploma: 'Diploma',
+    otherEducation: 'Anya',
+    course: 'Abhi ki kaksha / course',
+    coursePlaceholder: 'Jaise Class 10, B.Tech, B.Sc',
+    pmjay: 'Kya aapko pata hai ki aap PM-JAY labharthi hain?',
+    notSure: 'Pata nahi',
+    yes: 'Haan',
+    no: 'Nahi',
+    find: 'Yojana khojein →',
+    loading: 'Yojana khoji ja rahi hain…',
+    results: 'Aapke liye sabse upyogi yojana',
+    top: 'Sabse behtar milan',
+    status: 'Yogyata ki jaanch',
+    benefits: 'Kya labh mil sakta hai',
+    reasons: 'Yeh yojana kyun dikh rahi hai',
+    docs: 'Taiyar rakhne wale dastavez',
+    official: 'Sarkari yojana ki jaankari',
+    apply: 'Sarkari application portal kholein →',
+    followups: 'Yogyata ki behtar jaanch ke liye kuch aur jaankari chahiye',
+    update: 'Yogyata dobara jaanchein →',
+    updating: 'Dobara jaanch ho rahi hai…',
+    otherSchemes: 'Doosri upyogi yojanaein dekhein',
+    otherDescription: 'Aap in anya yojanaon ko bhi dekh sakte hain.',
+    view: 'Baaki yojanaein dekhein',
+    hide: 'Baaki yojanaein chhupayein',
+    noResults: 'Aapke jawabon se abhi hamare database mein koi yojana match nahi hui. Aap official scheme directories bhi check kar sakte hain.',
+    error: 'Abhi yojana check nahi ho paayi. Kripya dobara koshish karein.',
+    disclaimer: 'Yeh sirf shuruaati jaankari hai, approval ya labh ki guarantee nahi. Antim eligibility sambandhit sarkari vibhag aur official records se tay hoti hai.',
+    selectAnswer: 'Jawab chunein',
+    answerHint: 'Yogyata dobara jaanchne se pehle upar diye gaye sawaalon ke jawab dein.',
+    noOther: 'Is profile ke liye koi anya yojana nahi mili.'
+  }
+}
+
+function SchemeExplorer({ language = 'English' }) {
+  const t = TEXT[language] || TEXT.English
+
   const [profile, setProfile] = useState({
-  age: '',
-  state: '',
-  area: '',
-  occupation: '',
-  income: '',
-  category: '',
-  education_level: '',
-  course: '',
-  institution_type: '',
-  academic_status: '',
-  above_80th_percentile: '',
-regular_degree_course: '',
-receiving_other_scholarship: '',
-dropped_after_class12: ''
-})
+    age: '',
+    gender: '',
+    state: '',
+    area: '',
+    occupation: '',
+    income: '',
+    category: '',
+    education_level: '',
+    course: '',
+    pmjay_beneficiary_status: 'Not sure'
+  })
 
   const [submitted, setSubmitted] = useState(false)
   const [schemes, setSchemes] = useState([])
-  const [answer, setAnswer] = useState('')
-const [sources, setSources] = useState([])
-const [followUpQuestions, setFollowUpQuestions] = useState([])
-const [followUpAnswers, setFollowUpAnswers] = useState({})
-const [loading, setLoading] = useState(false)
-const [error, setError] = useState('')
+  const [followUpQuestions, setFollowUpQuestions] = useState([])
+  const [followUpAnswers, setFollowUpAnswers] = useState({})
+  const [otherSchemesOpen, setOtherSchemesOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const primaryScheme = schemes[0] || null
+  const otherSchemes = schemes.slice(1)
+
+  const primaryFollowups = useMemo(() => {
+    if (!primaryScheme) return []
+
+    return followUpQuestions.filter(question => {
+      if (!question.scheme_name) return true
+      return question.scheme_name === primaryScheme.scheme_name
+    })
+  }, [followUpQuestions, primaryScheme])
+
+  const pendingFollowups = useMemo(
+    () => primaryFollowups.filter(item => !followUpAnswers[item.id]),
+    [primaryFollowups, followUpAnswers]
+  )
 
   function handleChange(event) {
-    setProfile({
-      ...profile,
-      [event.target.name]: event.target.value
-    })
+    const { name, value } = event.target
+
+    setProfile(previous => ({
+      ...previous,
+      [name]: value
+    }))
+
     setSubmitted(false)
+    setFollowUpAnswers({})
+    setOtherSchemesOpen(false)
+    setError('')
   }
 
- async function handleSubmit(event) {
-  event.preventDefault()
+  async function runSearch(event) {
+    event?.preventDefault()
 
-  setLoading(true)
-  setError('')
-  setSchemes([])
-  setSubmitted(false)
+    if (loading) return
 
-  try {
-   const response = await fetch(
-  `${API_URL}/haqpath/find-schemes`,
-  {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-  ...profile,
-  ...followUpAnswers,
-  age: Number(profile.age)
-})
-    })
+    setLoading(true)
+setError('')
 
-    if (!response.ok) {
-      throw new Error('Unable to check eligibility.')
+try {
+
+    
+
+      const response = await fetch(`${API_URL}/haqpath/find-schemes`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ...profile,
+          ...followUpAnswers,
+          age: Number(profile.age),
+          income: Number(profile.income),
+          language
+        })
+      })
+
+      const raw = await response.text()
+
+      let data = {}
+
+      try {
+        data = raw ? JSON.parse(raw) : {}
+      } catch {
+        throw new Error(
+          `Server returned an invalid response (${response.status}).`
+        )
+      }
+    
+
+      if (!response.ok) {
+        throw new Error(data.detail || t.error)
+      }
+
+      const receivedSchemes = Array.isArray(data.results)
+        ? data.results
+        : []
+
+      // Backend relevance_score order is preserved.
+      setSchemes(receivedSchemes)
+      setFollowUpQuestions(
+        Array.isArray(data.follow_up_questions)
+          ? data.follow_up_questions
+          : []
+      )
+
+      setFollowUpAnswers({})
+      setOtherSchemesOpen(false)
+      setSubmitted(true)
+    } catch (err) {
+      setError(err.message || t.error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function statusText(status) {
+    if (language === 'Hindi') {
+      if (status === 'Potentially relevant') {
+        return 'Aapke liye upyogi ho sakti hai'
+      }
+      if (status === 'Needs more information') {
+        return 'Kuch aur jaankari chahiye'
+      }
+      return 'Shartein match nahi hui'
     }
 
-    const data = await response.json()
-    setAnswer(data.answer || '')
-    setSources(data.sources || [])
-    setFollowUpQuestions(data.follow_up_questions || [])
-
-    setSchemes(data.results || [])
-    setSubmitted(true)
-  } catch (err) {
-    setError(err.message || 'Unable to check eligibility.')
-  } finally {
-    setLoading(false)
-  }
-}
-function getReadableStatus(status) {
-  const translations = {
-    'Potentially relevant': {
-      English: 'May be suitable for you',
-      Hindi: 'Aapke liye upyogi ho sakti hai'
-    },
-    'Needs more information': {
-      English: 'More information needed',
-      Hindi: 'Kuch aur jaankari chahiye'
-    },
-    'Not matched': {
-      English: 'Conditions do not match',
-      Hindi: 'Shartein match nahi hui'
+    if (status === 'Potentially relevant') {
+      return 'May be suitable for you'
     }
+    if (status === 'Needs more information') {
+      return 'More information needed'
+    }
+    return 'Conditions do not match'
   }
 
-  return translations[status]?.[language] || status
-}
-function getReadableReason(reason) {
-  const hindi = language === 'Hindi'
+  function reasonText(reason) {
+    if (reason === 'All configured eligibility checks passed.') {
+      return language === 'Hindi'
+        ? 'Aapke diye gaye jawabon ke hisaab se configured shartein match ho rahi hain.'
+        : 'The configured screening conditions match your answers so far.'
+    }
 
-  if (reason === 'All configured eligibility checks passed.') {
-    return hindi
-      ? 'Aapke diye gaye jawab ke hisaab se zaroori shartein match ho rahi hain.'
-      : 'Based on your answers, the required conditions currently match.'
-  }
+    const field = reason.startsWith('Please confirm: ')
+      ? reason.slice('Please confirm: '.length)
+      : ''
 
-  if (reason.startsWith('Please confirm: ')) {
-    const field = reason.replace('Please confirm: ', '')
+    if (!field) return reason
 
     const labels = {
-      has_cultivable_land: ['Kya aapke paas kheti yogya zameen hai?', 'Do you own cultivable agricultural land?'],
-      institutional_landholder: ['Kya aap sansthaagat bhoomi dharak hain?', 'Are you an institutional landholder?'],
-      family_has_exclusion_category: ['Kya aapke parivaar mein koi apvaad wali shreni mein aata hai?', 'Does your family fall under an exclusion category?'],
-      pmjay_beneficiary_status: ['Kya aap PM-JAY ke labharthi hain?', 'Are you a PM-JAY beneficiary?'],
-      above_80th_percentile: ['Kya aapne 80th percentile se upar rank hasil ki hai?', 'Did you score above the 80th percentile?'],
-      regular_degree_course: ['Kya aap regular degree course kar rahe hain?', 'Are you pursuing a regular degree course?'],
-      receiving_other_scholarship: ['Kya aap koi doosri scholarship le rahe hain?', 'Are you receiving another scholarship?'],
-      dropped_after_class12: ['Kya aapne 12th ke baad padhai chhod di thi?', 'Did you discontinue studies after Class 12?']
+      has_cultivable_land: [
+        'Kya aapke parivaar ke paas kheti yogya zameen hai?',
+        'Does your family own cultivable agricultural land?'
+      ],
+      institutional_landholder: [
+        'Kya zameen kisi sanstha ke naam par hai?',
+        'Is the land held by an institution?'
+      ],
+      family_has_exclusion_category: [
+        'Kya parivaar ka koi sadasya PM-KISAN ki apvaad shreni mein aata hai?',
+        'Does any family member fall under a PM-KISAN exclusion category?'
+      ],
+      owns_pucca_house: [
+        'Kya parivaar ke paas kahin pakka ghar hai?',
+        'Does your family own a pucca house anywhere in India?'
+      ],
+      previous_housing_benefit: [
+        'Kya pichhle 20 saalon mein awas yojana ka labh mila hai?',
+        'Has your family received a housing benefit in the last 20 years?'
+      ],
+      above_80th_percentile: [
+        'Kya Class 12 mein 80th percentile se upar the?',
+        'Were you above the 80th percentile in Class 12?'
+      ],
+      regular_degree_course: [
+        'Kya aap regular degree course kar rahe hain?',
+        'Are you pursuing a regular degree course?'
+      ],
+      receiving_other_scholarship: [
+        'Kya aapko koi doosri scholarship mil rahi hai?',
+        'Are you receiving another scholarship?'
+      ],
+      dropped_after_class12: [
+        'Kya aapne Class 12 ke baad padhai chhodi thi?',
+        'Did you discontinue studies after Class 12?'
+      ],
+      pmjay_beneficiary_status: [
+        'Kya aap PM-JAY labharthi suchi mein hain?',
+        'Are you listed as a PM-JAY beneficiary?'
+      ],
+      voter_status: [
+        'Kya aapka naam UP voter list mein hai ya Form-6 se apply kiya hai?',
+        'Are you on the UP voter list or have you applied using Form-6?'
+      ],
+      aadhaar_linked_dbt_account: [
+        'Kya aapka apne naam ka bank account Aadhaar aur DBT se linked hai?',
+        'Do you have an Aadhaar-linked DBT account in your own name?'
+      ],
+      applicant_or_spouse_income_tax_payer: [
+        'Kya aap ya aapke pati/patni income-tax bharte hain?',
+        'Are you or your spouse an income-tax payer?'
+      ],
+      family_has_government_employee: [
+        'Kya parivaar mein koi listed sarkari/PSU/local-body service mein hai?',
+        'Does anyone in your family work in the listed government/PSU/local-body services?'
+      ],
+      applicant_is_government_contract_worker: [
+        'Kya aap sarkari vibhag mein contract/outsourced/honorarium par kaam karti hain?',
+        'Do you work in a government department on contract/outsourced/honorarium basis?'
+      ],
+      elected_public_representative: [
+        'Kya aap ya aapke pati/patni elected public representative hain?',
+        'Are you or your spouse an elected public representative?'
+      ],
+      another_woman_applied_in_family: [
+        'Kya parivaar ki kisi doosri mahila ne apply kiya hai?',
+        'Has another woman in your family already applied?'
+      ]
     }
 
-    return labels[field]?.[hindi ? 0 : 1] || (hindi ? 'Kripya is jaankari ki pushti karein.' : 'Please confirm this information.')
+    return labels[field]?.[language === 'Hindi' ? 0 : 1] ||
+      (language === 'Hindi'
+        ? 'Kripya is jaankari ki pushti karein.'
+        : 'Please confirm this information.')
   }
 
-  if (reason.startsWith('Missing information: ')) {
-    return hindi ? 'Kuch zaroori jaankari abhi uplabdh nahi hai.' : 'Some required information is not available yet.'
+  function renderSchemeDetails(scheme, index, isPrimary = false) {
+    return (
+      <article
+        className={`scheme-result ${isPrimary ? 'scheme-result-top' : ''}`}
+        key={scheme.scheme_id || `${scheme.scheme_name}-${index}`}
+      >
+        {isPrimary && (
+          <span className="scheme-top-label">{t.top}</span>
+        )}
+
+        <span className="eyebrow">
+          {scheme.category || 'Government scheme'}
+        </span>
+
+        <h3>{scheme.scheme_name}</h3>
+
+        <p className="scheme-status">
+          <strong>{t.status}:</strong> {statusText(scheme.status)}
+        </p>
+
+        {scheme.benefits && (
+          <>
+            <h4>{t.benefits}</h4>
+            <p>{scheme.benefits}</p>
+          </>
+        )}
+
+        {scheme.income_category && (
+          <p>
+            <strong>
+              {language === 'Hindi' ? 'Aay varg:' : 'Income category:'}
+            </strong>{' '}
+            {scheme.income_category}
+          </p>
+        )}
+
+        {scheme.reasons?.length > 0 && (
+          <>
+            <h4>{t.reasons}</h4>
+            <ul>
+              {scheme.reasons.map((reason, i) => (
+                <li key={`${scheme.scheme_id}-reason-${i}`}>
+                  {reasonText(reason)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {scheme.documents?.length > 0 && (
+          <>
+            <h4>{t.docs}</h4>
+            <ul>
+              {scheme.documents.map((doc, i) => (
+                <li key={`${scheme.scheme_id}-doc-${i}`}>
+                  {doc}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {scheme.verification_note && (
+          <p className="scheme-verification-note">
+            {scheme.verification_note}
+          </p>
+        )}
+
+        {scheme.official_url && (
+          <p>
+            <a
+              href={scheme.official_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.official}
+            </a>
+          </p>
+        )}
+
+        {scheme.application_url && (
+          <a
+            href={scheme.application_url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t.apply}
+          </a>
+        )}
+
+        {isPrimary && primaryFollowups.length > 0 && (
+          <div className="scheme-followups">
+            <h3>{t.followups}</h3>
+
+            {primaryFollowups.map(question => (
+              <div
+                className="scheme-followup-item"
+                key={question.id}
+              >
+                <label htmlFor={`followup-${question.id}`}>
+                  {question.question}
+                </label>
+
+                <select
+                  id={`followup-${question.id}`}
+                  value={followUpAnswers[question.id] || ''}
+                  onChange={event =>
+                    setFollowUpAnswers(previous => ({
+                      ...previous,
+                      [question.id]: event.target.value
+                    }))
+                  }
+                >
+                  <option value="">{t.selectAnswer}</option>
+
+                  {(question.options || []).map(option => (
+                    <option value={option} key={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              className="primary-button"
+              disabled={loading || pendingFollowups.length > 0}
+              onClick={() => runSearch()}
+            >
+              {loading ? t.updating : t.update}
+            </button>
+
+            {pendingFollowups.length > 0 && (
+              <p className="scheme-followup-hint">
+                {t.answerHint}
+              </p>
+            )}
+          </div>
+        )}
+      </article>
+    )
   }
 
-  return reason
-}
   return (
     <section className="documents-section" id="scheme-explorer">
       <div className="documents-heading">
-        <span className="eyebrow">DISCOVER YOUR OPPORTUNITIES</span>
-        <h2>Government Scheme Explorer</h2>
-        <p>
-          Find government schemes and benefits that may match your profile.
-        </p>
+        <span className="eyebrow">{t.eyebrow}</span>
+        <h2>{t.title}</h2>
+        <p>{t.intro}</p>
       </div>
 
       <div className="document-panel scheme-panel">
-        <form onSubmit={handleSubmit}>
-          <h3>Tell us about yourself</h3>
-          <div className="form-section-heading">
-  <span>01</span>
-  <h4>Personal Information</h4>
-</div>
-          <p>These details help us identify potentially relevant schemes.</p>
+        <form onSubmit={runSearch}>
+          <h3>{t.about}</h3>
 
-          <label>Age</label>
+          <div className="form-section-heading">
+            <span>01</span>
+            <h4>{t.personal}</h4>
+          </div>
+
+          <label htmlFor="scheme-age">{t.age}</label>
           <input
+            id="scheme-age"
             type="number"
             name="age"
-            placeholder="Enter your age"
             min="1"
             max="120"
+            required
             value={profile.age}
             onChange={handleChange}
-            required
+            placeholder={language === 'Hindi' ? 'Umar darj karein' : 'Enter your age'}
           />
 
-          <label>State / Union Territory</label>
+          <label htmlFor="scheme-gender">{t.gender}</label>
+          <select
+            id="scheme-gender"
+            name="gender"
+            required
+            value={profile.gender}
+            onChange={handleChange}
+          >
+            <option value="">{t.genderSelect}</option>
+            <option value="Female">{t.female}</option>
+            <option value="Male">{t.male}</option>
+            <option value="Other">{t.other}</option>
+          </select>
+
+          <label htmlFor="scheme-state">{t.state}</label>
           <input
+            id="scheme-state"
             type="text"
             name="state"
-            placeholder="e.g. Madhya Pradesh"
+            required
             value={profile.state}
             onChange={handleChange}
-            required
+            placeholder={t.statePlaceholder}
           />
-   <div className="form-section-heading">
-  <span>02</span>
-  <h4>Residence & Housing</h4>
-</div>     
-<label>Area of residence</label>
-<select
-  name="area"
-  value={profile.area}
-  onChange={handleChange}
-  required
->
-  <option value="">Select area</option>
-  <option value="Urban">Urban</option>
-  <option value="Rural">Rural</option>
-</select>
 
+          <div className="form-section-heading">
+            <span>02</span>
+            <h4>
+              {language === 'Hindi' ? 'Rehne ki jaankari' : 'Residence & work'}
+            </h4>
+          </div>
 
-          <label>Occupation</label>
+          <label htmlFor="scheme-area">{t.area}</label>
           <select
+            id="scheme-area"
+            name="area"
+            required
+            value={profile.area}
+            onChange={handleChange}
+          >
+            <option value="">{t.selectArea}</option>
+            <option value="Urban">{t.urban}</option>
+            <option value="Rural">{t.rural}</option>
+          </select>
+
+          <label htmlFor="scheme-occupation">{t.occupation}</label>
+          <select
+            id="scheme-occupation"
             name="occupation"
+            required
             value={profile.occupation}
             onChange={handleChange}
-            required
           >
-            <option value="">Select occupation</option>
-            <option value="Student">Student</option>
-            <option value="Farmer">Farmer</option>
-            <option value="Employed">Employed</option>
-            <option value="Self-employed">Self-employed</option>
-            <option value="Unemployed">Unemployed</option>
-            <option value="Homemaker">Homemaker</option>
-            <option value="Senior citizen">Senior citizen</option>
-            <option value="Other">Other</option>
+            <option value="">{t.selectOccupation}</option>
+            <option value="Student">{t.student}</option>
+            <option value="Farmer">{t.farmer}</option>
+            <option value="Employed">{t.employed}</option>
+            <option value="Self-employed">{t.selfEmployed}</option>
+            <option value="Unemployed">{t.unemployed}</option>
+            <option value="Homemaker">{t.homemaker}</option>
+            <option value="Senior citizen">{t.senior}</option>
+            <option value="Other">{t.otherOccupation}</option>
           </select>
-{profile.occupation === 'Student' && (
-  <>
-<div className="form-section-heading">
-  <span>03</span>
-  <h4>Education Details</h4>
-</div>
 
-<label>Education level</label>
-<select
-  name="education_level"
-  value={profile.education_level}
-  onChange={handleChange}
->
-  <option value="">Select education level</option>
-  <option value="School">School</option>
-  <option value="Undergraduate">Undergraduate</option>
-  <option value="Postgraduate">Postgraduate</option>
-  <option value="Diploma">Diploma</option>
-  <option value="Other">Other</option>
-</select>
+          {profile.occupation === 'Student' && (
+            <>
+              <div className="form-section-heading">
+                <span>03</span>
+                <h4>
+                  {language === 'Hindi' ? 'Shiksha ki jaankari' : 'Education details'}
+                </h4>
+              </div>
 
-<label>Current class / course</label>
-<input
-  type="text"
-  name="course"
-  placeholder="e.g. Class 10, B.Tech, B.Sc"
-  value={profile.course}
-  onChange={handleChange}
-/>
+              <label htmlFor="scheme-education">{t.education}</label>
+              <select
+                id="scheme-education"
+                name="education_level"
+                value={profile.education_level}
+                onChange={handleChange}
+              >
+                <option value="">{t.selectEducation}</option>
+                <option value="School">{t.school}</option>
+                <option value="Undergraduate">{t.undergraduate}</option>
+                <option value="Postgraduate">{t.postgraduate}</option>
+                <option value="Diploma">{t.diploma}</option>
+                <option value="Other">{t.otherEducation}</option>
+              </select>
 
-<label>Institution type</label>
-<select
-  name="institution_type"
-  value={profile.institution_type}
-  onChange={handleChange}
->
-  <option value="">Select institution type</option>
-  <option value="Government">Government</option>
-  <option value="Private">Private</option>
-  <option value="Government-aided">Government-aided</option>
-</select>
+              <label htmlFor="scheme-course">{t.course}</label>
+              <input
+                id="scheme-course"
+                name="course"
+                value={profile.course}
+                onChange={handleChange}
+                placeholder={t.coursePlaceholder}
+              />
+            </>
+          )}
 
-<label>Academic status</label>
-<select
-  name="academic_status"
-  value={profile.academic_status}
-  onChange={handleChange}
->
-  <option value="">Select academic status</option>
-  <option value="Currently studying">Currently studying</option>
-  <option value="Passed previous class/year">Passed previous class/year</option>
-  <option value="Admission pending">Admission pending</option>
-</select>
+          <div className="form-section-heading">
+            <span>04</span>
+            <h4>
+              {language === 'Hindi' ? 'Aay aur anya jaankari' : 'Income & other details'}
+            </h4>
+          </div>
 
-  </>
-)}
-{profile.occupation === 'Student' &&
-  profile.education_level === 'Undergraduate' && (
-    <>
-      <div className="form-section-heading">
-        <span>04</span>
-        <h4>Scholarship Eligibility Details</h4>
-      </div>
+          <label htmlFor="scheme-income">{t.income}</label>
+          <input
+            id="scheme-income"
+            type="number"
+            name="income"
+            min="0"
+            step="1"
+            required
+            value={profile.income}
+            onChange={handleChange}
+            placeholder={language === 'Hindi' ? 'Saalana aay darj karein' : 'Enter annual family income'}
+          />
 
-      <label>
-        Were you above the 80th percentile in your Class 12 board results?
-      </label>
-      <select
-        name="above_80th_percentile"
-        value={profile.above_80th_percentile}
-        onChange={handleChange}
-      >
-        <option value="Not sure">Not sure</option>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-      </select>
-
-      <label>Are you pursuing a regular degree course?</label>
-      <select
-        name="regular_degree_course"
-        value={profile.regular_degree_course}
-        onChange={handleChange}
-      >
-        <option value="Not sure">Not sure</option>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-      </select>
-
-      <label>Are you receiving another scholarship or fee reimbursement?</label>
-      <select
-        name="receiving_other_scholarship"
-        value={profile.receiving_other_scholarship}
-        onChange={handleChange}
-      >
-        <option value="Not sure">Not sure</option>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-      </select>
-
-      <label>Did you take a gap after passing Class 12?</label>
-      <select
-        name="dropped_after_class12"
-        value={profile.dropped_after_class12}
-        onChange={handleChange}
-      >
-        <option value="Not sure">Not sure</option>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-      </select>
-    </>
-)}
-
-<div className="form-section-heading">
-  <span>03</span>
-  <h4>Financial & Social Details</h4>
-</div>
-          
-<label>Annual family income (₹)</label>
-<input
-  type="number"
-  name="income"
-  placeholder="Enter annual family income"
-  min="0"
-  step="1"
-  value={profile.income}
-  onChange={handleChange}
-  required
-/>
-
-          <label>Social category (optional)</label>
+          <label htmlFor="scheme-category">{t.category}</label>
           <select
+            id="scheme-category"
             name="category"
             value={profile.category}
             onChange={handleChange}
           >
-            <option value="">Prefer not to say</option>
+            <option value="">{t.prefer}</option>
             <option value="General">General</option>
             <option value="OBC">OBC</option>
             <option value="SC">SC</option>
@@ -346,180 +682,82 @@ function getReadableReason(reason) {
             <option value="EWS">EWS</option>
           </select>
 
-
-<div className="form-section-heading">
-  <span>04</span>
-  <h4>Scheme-specific Information</h4>
-</div>
-
-<label>Do you own a pucca house?</label>
-<select name="owns_pucca_house" value={profile.owns_pucca_house} onChange={handleChange}>
-  <option value="Not sure">Not sure</option>
-  <option value="Yes">Yes</option>
-  <option value="No">No</option>
-</select>
-
-<label>Have you received a housing benefit previously?</label>
-<select name="previous_housing_benefit" value={profile.previous_housing_benefit} onChange={handleChange}>
-  <option value="Not sure">Not sure</option>
-  <option value="Yes">Yes</option>
-  <option value="No">No</option>
-</select>
-
-<label>Does your family own cultivable agricultural land?</label>
-<select name="has_cultivable_land" value={profile.has_cultivable_land} onChange={handleChange}>
-  <option value="Not sure">Not sure</option>
-  <option value="Yes">Yes</option>
-  <option value="No">No</option>
-</select>
-
-<label>Is the land held by an institution?</label>
-<select name="institutional_landholder" value={profile.institutional_landholder} onChange={handleChange}>
-  <option value="Not sure">Not sure</option>
-  <option value="Yes">Yes</option>
-  <option value="No">No</option>
-</select>
-
-<label>Does any family member fall under PM-KISAN exclusion categories?</label>
-<select name="family_has_exclusion_category" value={profile.family_has_exclusion_category} onChange={handleChange}>
-  <option value="Not sure">Not sure</option>
-  <option value="Yes">Yes</option>
-  <option value="No">No</option>
-</select>
-
-<label>Are you confirmed as a PM-JAY beneficiary?</label>
-<select name="pmjay_beneficiary_status" value={profile.pmjay_beneficiary_status} onChange={handleChange}>
-  <option value="Not sure">Not sure</option>
-  <option value="Yes">Yes</option>
-  <option value="No">No</option>
-</select>
-
+          <label htmlFor="scheme-pmjay">{t.pmjay}</label>
+          <select
+            id="scheme-pmjay"
+            name="pmjay_beneficiary_status"
+            value={profile.pmjay_beneficiary_status}
+            onChange={handleChange}
+          >
+            <option value="Not sure">{t.notSure}</option>
+            <option value="Yes">{t.yes}</option>
+            <option value="No">{t.no}</option>
+          </select>
 
           <button
-  className="primary-button"
-  type="submit"
-  disabled={loading}
->
-  {loading ? 'Finding schemes...' : 'Find relevant schemes →'}
-</button>
+            className="primary-button"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? t.loading : t.find}
+          </button>
 
-          
-{error && <p className="empty-message">{error}</p>}
-
-{submitted && answer && (
-  <div className="scheme-results">
-    <h2>Recommended Government Schemes</h2>
-<div className="scheme-answer">
-  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-  {answer}
-</ReactMarkdown>
-</div>
-
-{followUpQuestions.length > 0 && (
-  <div className="scheme-followups">
-    <h3>Additional information required</h3>
-
-    {followUpQuestions.map((question) => (
-      <div key={question.id}>
-        <label>{question.question}</label>
-
-        <select
-          value={followUpAnswers[question.id] || ''}
-          onChange={(e) =>
-            setFollowUpAnswers({
-              ...followUpAnswers,
-              [question.id]: e.target.value
-            })
-          }
-        >
-          <option value="">Select an option</option>
-
-          {question.options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </div>
-    ))}
-  </div>
-)}
-
-  {sources.length > 0 && (
-      <div className="scheme-sources">
-        <h3>Official Sources</h3>
-
-        {sources.map((source, index) => (
-          <div key={index}>
-            <p>{source.scheme_name}</p>
-            <a
-              href={source.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              View Official Website
-            </a>
-          </div>
-        ))}
-      </div>
-    )}
-  </div>
-)}
-{submitted && schemes.length > 0 && (
-  <div className="scheme-results">
-    <div className="form-section-heading">
-      <span>04</span>
-      <h4>Matching Government Schemes</h4>
-    </div>
-
-    <p>
-      We found {schemes.length} scheme assessment(s) based on your profile.
-    </p>
-
-    {schemes.map((scheme) => (
-      <div className="scheme-result" key={scheme.scheme_id}>
-
-        <span className="eyebrow">ELIGIBILITY ASSESSMENT</span>
-
-        <h3>{scheme.scheme_name}</h3>
-
-        <p>
-          <strong>Status:</strong> {getReadableStatus(scheme.status)}
-        </p>
-
-        <h4>Assessment details</h4>
-
-        <ul>
-          {scheme.reasons.map((reason, index) => (
-            <li key={index}>{getReadableReason(reason)}</li>
-          ))}
-        </ul>
-
-        <p className="eligibility-disclaimer">
-          {getReadableReason(scheme.disclaimer)}
-        </p>
-
-        <a
-          href={scheme.official_url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Visit official website →
-        </a>
-
-      </div>
-    ))}
-  </div>
-)}
-
-{submitted && schemes.length === 0 && (
-  <div className="scheme-result">
-    No matching schemes found in our current database.
-  </div>
-)}
-
-
+          {error && (
+            <p className="empty-message" role="alert">
+              {error}
+            </p>
+          )}
         </form>
+
+        {submitted && (
+          <div className="scheme-results" aria-live="polite">
+            <h2>{t.results}</h2>
+
+            {schemes.length === 0 ? (
+              <div className="scheme-result">
+                <p>{t.noResults}</p>
+              </div>
+            ) : (
+              <>
+                {renderSchemeDetails(primaryScheme, 0, true)}
+
+                {otherSchemes.length > 0 && (
+                  <div className="scheme-other-section">
+                    <button
+                      type="button"
+                      className="scheme-other-toggle"
+                      aria-expanded={otherSchemesOpen}
+                      onClick={() => setOtherSchemesOpen(value => !value)}
+                    >
+                      <span>
+                        <strong>{t.otherSchemes}</strong>
+                        <small>
+                          {otherSchemes.length} {language === 'Hindi' ? 'anya yojanaein' : 'additional schemes'}
+                        </small>
+                      </span>
+
+                      <span aria-hidden="true">
+                        {otherSchemesOpen ? '−' : '+'}
+                      </span>
+                    </button>
+
+                    {otherSchemesOpen && (
+                      <div className="scheme-other-list">
+                        {otherSchemes.map((scheme, index) =>
+                          renderSchemeDetails(scheme, index + 1, false)
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            <p className="eligibility-disclaimer">
+              {t.disclaimer}
+            </p>
+          </div>
+        )}
       </div>
     </section>
   )

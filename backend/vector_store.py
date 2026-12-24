@@ -8,8 +8,7 @@ import uuid
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# Separate stores:
-# User PDFs and government scheme knowledge never mix.
+# User PDFs and government scheme knowledge stay separate.
 campus_documents = []
 haqpath_documents = []
 
@@ -49,7 +48,6 @@ def load_haqpath_knowledge():
 # ---------------------------------------------------------
 
 def search_documents(query, documents, top_k=5):
-
     if not documents:
         return {
             "documents": [[]],
@@ -71,10 +69,7 @@ def search_documents(query, documents, top_k=5):
     ]
 
     total_docs = len(documents)
-
-    avg_length = (
-        sum(map(len, tokenized_docs)) / total_docs
-    )
+    avg_length = sum(map(len, tokenized_docs)) / total_docs
 
     document_frequency = Counter()
 
@@ -84,13 +79,11 @@ def search_documents(query, documents, top_k=5):
     scored_results = []
 
     for index, tokens in enumerate(tokenized_docs):
-
         frequencies = Counter(tokens)
         doc_length = len(tokens)
         score = 0.0
 
         for term in query_tokens:
-
             tf = frequencies[term]
 
             if tf == 0:
@@ -117,7 +110,6 @@ def search_documents(query, documents, top_k=5):
             scored_results.append((score, index))
 
     scored_results.sort(reverse=True)
-
     selected = scored_results[:max(1, top_k)]
 
     return {
@@ -141,14 +133,12 @@ def search_documents(query, documents, top_k=5):
 # ---------------------------------------------------------
 
 def store_chunks(chunks, filename, session_id):
-
     if not session_id:
         raise ValueError("Session ID is required.")
 
     document_id = str(uuid.uuid4())
 
     for index, chunk in enumerate(chunks):
-
         campus_documents.append({
             "id": f"{document_id}_{index}",
             "document": chunk,
@@ -160,22 +150,14 @@ def store_chunks(chunks, filename, session_id):
             }
         })
 
-    print(
-        f"Stored {len(chunks)} chunks from {filename}"
-        f" for session {session_id}"
-    )
-    debug_document_sessions()
-
     return len(chunks)
 
 
 # ---------------------------------------------------------
-# USER PDF SEARCH
+# USER PDF SEARCH - STRICT SESSION ISOLATION
 # ---------------------------------------------------------
 
 def search_chunks(query, session_id, top_k=5):
-    debug_document_sessions()
-
     if not session_id:
         return {
             "documents": [[]],
@@ -183,29 +165,23 @@ def search_chunks(query, session_id, top_k=5):
             "distances": [[]]
         }
 
-    # STRICT SESSION FILTERING
     user_documents = [
         item for item in campus_documents
         if item["metadata"].get("session_id") == session_id
     ]
 
     if not user_documents:
-        print("No PDFs found for this session.")
-
         return {
             "documents": [[]],
             "metadatas": [[]],
             "distances": [[]]
         }
 
-    # Group chunks by individual uploaded PDF
     grouped_documents = {}
 
     for item in user_documents:
-
         document_id = item["metadata"].get("document_id")
 
-        # Fallback for older stored chunks
         if not document_id:
             document_id = item["metadata"].get("filename")
 
@@ -213,27 +189,10 @@ def search_chunks(query, session_id, top_k=5):
             document_id, []
         ).append(item)
 
-    print("\n========== SUVIDHA DOCUMENT DEBUG ==========")
-    print("SEARCHING SESSION:", session_id)
-    print("TOTAL STORED CHUNKS:", len(campus_documents))
-    print("ALL STORED SESSION IDS:", [
-        item["metadata"].get("session_id")
-        for item in campus_documents
-    ])
-    print("Session ID:", session_id)
-    print("Total session chunks:", len(user_documents))
-    print("Uploaded PDFs:", len(grouped_documents))
-
     all_results = []
     best_per_document = []
 
-    # Search each PDF independently
     for document_id, file_documents in grouped_documents.items():
-
-        filename = file_documents[0]["metadata"].get(
-            "filename", "Unknown"
-        )
-
         results = search_documents(
             query,
             file_documents,
@@ -247,7 +206,6 @@ def search_chunks(query, session_id, top_k=5):
             results["metadatas"][0],
             results["distances"][0]
         ):
-
             match = {
                 "document": document,
                 "metadata": metadata,
@@ -257,24 +215,12 @@ def search_chunks(query, session_id, top_k=5):
             file_matches.append(match)
             all_results.append(match)
 
-        print(
-            filename,
-            "=>",
-            len(file_documents),
-            "stored chunks,",
-            len(file_matches),
-            "matching chunks"
-        )
-
         if file_matches:
             file_matches.sort(
                 key=lambda item: item["distance"]
             )
-
-            # Keep the best matching chunk from this PDF
             best_per_document.append(file_matches[0])
 
-    # Give each relevant PDF representation in the results
     selected = list(best_per_document)
 
     selected_ids = {
@@ -294,14 +240,7 @@ def search_chunks(query, session_id, top_k=5):
         remaining[:max(0, top_k - len(selected))]
     )
 
-    # Keep the best results within the requested limit
     selected = selected[:max(1, top_k)]
-
-    print("Selected source files:", list({
-        item["metadata"].get("filename")
-        for item in selected
-    }))
-    print("============================================\n")
 
     return {
         "documents": [[
@@ -326,9 +265,7 @@ def store_haqpath_chunks(
     scheme_name,
     source_url
 ):
-
     for index, chunk in enumerate(chunks):
-
         haqpath_documents.append({
             "id": f"{filename}_{index}",
             "document": chunk,
@@ -348,7 +285,6 @@ def store_haqpath_chunks(
 # ---------------------------------------------------------
 
 def search_haqpath_chunks(query, top_k=5):
-
     return search_documents(
         query,
         haqpath_documents,
@@ -365,23 +301,23 @@ def load_chunks():
 
 
 load_chunks()
+
+
+# ---------------------------------------------------------
+# SESSION FILE MANAGEMENT
+# ---------------------------------------------------------
+
 def debug_document_sessions():
-    print("\n========== SUVIDHA STORAGE STATUS ==========")
+    return {
+        "total_chunks": len(campus_documents),
+        "active_sessions": len({
+            item.get("metadata", {}).get("session_id")
+            for item in campus_documents
+            if item.get("metadata", {}).get("session_id")
+        }),
+    }
 
-    sessions = {}
 
-    for item in campus_documents:
-        session_id = item.get("metadata", {}).get("session_id")
-        filename = item.get("metadata", {}).get("filename")
-
-        sessions.setdefault(session_id, {})
-
-        sessions[session_id][filename] = (
-            sessions[session_id].get(filename, 0) + 1
-        )
-
-    print(json.dumps(sessions, indent=2))
-    print("============================================\n")
 def get_session_files(session_id):
     files = {}
 
@@ -393,21 +329,19 @@ def get_session_files(session_id):
             files[filename] = files.get(filename, 0) + 1
 
     return files
+
+
 def clear_session(session_id):
     if not session_id:
         raise ValueError("Session ID is required.")
 
     files_before = get_session_files(session_id)
-
     chunks_before = sum(files_before.values())
 
     campus_documents[:] = [
         item for item in campus_documents
         if item.get("metadata", {}).get("session_id") != session_id
     ]
-
-    print(f"Cleared session: {session_id}")
-    print(f"Deleted chunks: {chunks_before}")
 
     return {
         "session_id": session_id,
