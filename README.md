@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://haqpath-ai.vercel.app/"><strong>Live Demo</strong></a> ·
+  <a href="https://suvidha-india.vercel.app/"><strong>Live Demo</strong></a> ·
   <a href="https://github.com/rathiraghav544-blip/Suvidha-Ai"><strong>Source Code</strong></a>
 </p>
 
