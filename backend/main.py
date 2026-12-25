@@ -82,11 +82,12 @@ app.add_middleware(
         "http://localhost:5173",
         "https://haqpath-epxfdi6vn-rj-team6.vercel.app",
         "https://haqpath-mauve.vercel.app",
-        "https://haqpath-ai.vercel.app"
+        "https://haqpath-ai.vercel.app",
+        "https://suvidha-india.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 
