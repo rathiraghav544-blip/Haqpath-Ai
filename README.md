@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://haqpath-ai.vercel.app/"><strong>Live Demo</strong></a> ·
-  <a href="https://github.com/rathiraghav544-blip/Haqpath-Ai"><strong>Source Code</strong></a>
+  <a href="https://github.com/rathiraghav544-blip/Suvidha-Ai"><strong>Source Code</strong></a>
 </p>
 
 <p align="center">
@@ -155,8 +155,8 @@ Some of the engineering decisions and challenges included:
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/rathiraghav544-blip/Haqpath-Ai.git
-cd Haqpath-Ai
+git clone https://github.com/rathiraghav544-blip/Suvidha-Ai.git
+cd Suvidha-AI
 ```
 
 ### 2. Set up the backend
